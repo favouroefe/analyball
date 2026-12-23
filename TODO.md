@@ -5,13 +5,13 @@
 
 ### State
 - Phase 1 (environment and project setup), **step A–C done, D onward not started**.
-- Repo `main` == `origin/main` at commit `35df9ca Initial commit`. Only `README.md` was tracked then.
-- **Uncommitted, unpushed work from this session:** new docs `CLAUDE.md`, `TODO.md`, `LEARNING.md`, `ARCHITECTURE.md`, and an expanded `README.md`. The user has not reviewed or approved committing them. **On a different computer these files will not exist until they are committed and pushed.** First action next session: run `git status`, review the diff with the user, and ask whether to commit and push.
-- `.gitignore` and `.env.example` now exist (uncommitted) and secret protection was verified with `git check-ignore -v .env.local` (ignored by `.gitignore` line 15) and `.env.example` (un-ignored by the `!` rule). An empty `.env.local` exists on machine 1 only (ignored, not synced). No env files are tracked.
+- Docs and security files were committed and pushed by the user as `838290d` (message "hello"). `main` == `origin/main`. Before that, only `35df9ca Initial commit` existed.
+- **Privacy note:** commit `838290d` exposes the user's personal Gmail as author email (public repo). User was advised to set `git config user.email` to their GitHub noreply address on both computers. Not yet confirmed done. Do NOT force-push to fix it without a full discussion.
+- `.gitignore` and `.env.example` now exist  and secret protection was verified with `git check-ignore -v .env.local` (ignored by `.gitignore` line 15) and `.env.example` (un-ignored by the `!` rule). An empty `.env.local` exists on machine 1 only (ignored, not synced). No env files are tracked.
 - No application code and no dependencies yet. No API keys exist or have been requested.
 
 ### Exact next steps
-1. Review and (with approval) commit the docs. Suggested message: `docs: add project documentation and handoff notes`.
+1. Confirm the user set the noreply email, and use descriptive commit messages (the last one was "hello").
 2. ~~Security setup~~ **DONE** (see State). Remaining: on the other computer, clone, then create its own `.env.local` and re-run `git check-ignore -v .env.local`. Add Supabase placeholders to `.env.example` at Phase 4.
 3. Present the architecture and folder structure for approval (see ARCHITECTURE.md, which is a *proposal*).
 4. Set up `.env.local` on the laptop and the desktop independently (user types the key in their editor; never in chat).
@@ -32,8 +32,8 @@
 ## Milestones
 - [x] Inspect environment, repo, remote, history
 - [x] Confirm no env files tracked
-- [x] Write handoff docs (uncommitted)
-- [x] Phase 1: `.gitignore`, `.env.example`, secret-protection verification (uncommitted)
+- [x] Write handoff docs 
+- [x] Phase 1: `.gitignore`, `.env.example`, secret-protection verification 
 - [ ] Phase 1: architecture and structure approved
 - [ ] Phase 1: Next.js + TypeScript + Tailwind scaffold
 - [ ] Phase 2: frontend foundation and dashboard
