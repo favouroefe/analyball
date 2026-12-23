@@ -12,6 +12,8 @@ _Last updated: 2026-12-23_
 
 **Comfortable with (don't re-explain basics):**
 - Git vs GitHub, remotes/`origin`, commits, `status`/`log`/`add`/`commit`/`push`. Committed and pushed independently.
+- Feature branch → push with `-u` → pull request → merge → `git switch main` + `git pull --ff-only`. Did the full flow for PR #1 with guidance.
+- Commit identity: uses the GitHub noreply email (numbers included).
 - Tracked vs ignored files and why `.gitignore` comes before secrets.
 - Why API keys stay server-side and never use `NEXT_PUBLIC_`.
 - Why the app reads from our own database instead of calling the API on every page view (quota, speed).
@@ -21,12 +23,11 @@ _Last updated: 2026-12-23_
 - Separation of concerns: logic/maths goes in `src/lib/`, not `components/`. First guess put the rating in `components/`.
 - History is permanent: a committed secret is exposed even if the file is deleted later. Understood "pushing makes it public"; committing is already too late.
 
-**Not yet covered:** TypeScript in practice, React components/props, async/await, REST in code, SQL, the rating maths, PRs (in hand). Testing: introduced, not yet practised.
+**Not yet covered:** TypeScript in practice, React components/props, async/await, REST in code, SQL, the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
 **Habits to build:**
 - Name tests after the behaviour they check; use `toBeCloseTo` for division results.
 - Descriptive commit messages (one commit was "hello"; the next was good).
-- Commit with the GitHub noreply email, not a personal one.
 
 ---
 
@@ -38,6 +39,7 @@ _Last updated: 2026-12-23_
 - **Tracked** files are in history and get pushed. **Ignored** files never enter history. `.gitignore` doesn't untrack a file that's already committed, so verify with `git ls-files` and `git check-ignore -v <file>`.
 - Commit history is effectively permanent on a public repo. Fixing a pushed commit needs a force-push, which we avoid.
 - **Feature branches** (`feature/nextjs-scaffold`) keep work off `main` until it's reviewed through a pull request.
+- **Pull request:** a request to merge branch → `main`, with a review page (Files changed tab = full diff). Merging creates a **merge commit** joining the histories. `git push -u` creates the remote branch and links it. `git branch -d` deletes a branch safely (refuses if unmerged).
 
 ### Secrets and security (Level 1)
 - Real keys live only in `.env.local`, one per computer, never synced. `.env.example` holds placeholders and is committed.
@@ -57,6 +59,9 @@ _Last updated: 2026-12-23_
 - A dev server with hot reload rebuilds the page whenever I save. ESLint flags likely mistakes. `@/*` is an import shortcut for `src/*`.
 
 ---
+
+### Floating-point error (Level 1)
+- Computers store numbers in binary, so many decimals aren't exact: `7/10*90` gives `62.99999999999999`, and `0.1+0.2` isn't `0.3`. Compare results of division with `toBeCloseTo`, not `toBe`. Matters for all rating maths.
 
 ### Testing (Level 1)
 - A test runs code with known inputs and checks the output (`expect(per90(1, 45)).toBe(2)`). `describe` groups tests, `it` is one case. `toBeCloseTo` is for decimals, because floating-point maths isn't exact.
