@@ -23,7 +23,9 @@ _Last updated: 2026-12-23_
 - Separation of concerns: logic/maths goes in `src/lib/`, not `components/`. First guess put the rating in `components/`.
 - History is permanent: a committed secret is exposed even if the file is deleted later. Understood "pushing makes it public"; committing is already too late.
 
-**Not yet covered:** TypeScript in practice, React components/props, async/await, REST in code, SQL, the rating maths. Testing: introduced and practised once (wrote a per90 test).
+**Introduced, not yet practised:** TypeScript interfaces/unions, React components/props, array methods (map/filter/reduce/sort).
+
+**Not yet covered:** async/await, REST in code, SQL, the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
 **Habits to build:**
 - Name tests after the behaviour they check; use `toBeCloseTo` for division results.
@@ -80,14 +82,40 @@ _Last updated: 2026-12-23_
 - npm `ERESOLVE` means packages need incompatible versions of a shared dependency. Fix the real mismatch (`@types/node` 20 → 24 to match Node 24) instead of `--force`.
 - HTTP basics from the dev server log: `GET /` is a request, and `200` is OK (`404` not found, `500` server error).
 
+### React components and props (Level 1/2)
+- A **component** is a function that returns UI (`function StatBlock(props) { return <div>…</div> }`). **Props** are its inputs, typed with an interface (`StatBlockProps`). Same component plus different props gives a different output, like a function call.
+- Components here are **Server Components** (the App Router default): they run on the server and send HTML, with no browser JavaScript. Interactive pieces will later need `"use client"`.
+- Lists render with `.map()`, and each item needs a stable `key` so React can track it.
+- Components only *display*. `page.tsx` gets data, runs `lib/analytics`, and passes results down as props.
+
+### Arrays and data processing (Level 1)
+- `map` transforms every item, `filter` keeps some, `reduce` folds a list into one value (totals), and `sort(compare)` orders items (a negative result puts `a` first). Copy with `[...arr]` before sorting to stay pure.
+- Tie-breakers chain with `||`: `b.points - a.points || b.goalDifference - a.goalDifference`. A `0` (tie) falls through to the next rule.
+- Sample size: a minimum-minutes threshold stops tiny samples giving extreme per-90 rates (the "Lewangoalski problem").
+- `Map` gives fast lookup by id (`teamsById.get("nbr")`).
+
+### TypeScript types (Level 1)
+- `interface` describes an object's shape. A union type like `"W" | "D" | "L"` allows only those values. `extends` builds on another type. `Partial<T>` makes every field optional (handy for test helpers). `?` marks optional props.
+
 ## Independent practice log
 | Date | Task | Outcome |
 |---|---|---|
 | 2026-12-20 | Committed and pushed the docs myself | Done. Message was "hello", so I'm working on better messages |
 | 2026-12-23 | Committed TODO update with a descriptive message | Done well |
 | 2026-12-23 | Fixed PowerShell execution policy, ran dev server, edited `page.tsx` heading + Tailwind size | Done |
+| 2026-12-23 | Added GF/GA columns to StandingsTable, hidden on phones | Done after 3 rounds: forgot headers at first, then fixed a typo by editing the type instead of the usage, then didn't save. Ended correct; good debugging practice |
 | 2026-12-23 | Wrote own per90 test (5 in 9 min → 50) | Done; maths correct. Improve: descriptive test names, `toBeCloseTo` after division. Needed help with where tests go in the file and saving. Spotted that per90 is stat-agnostic, which led to learning DRY |
 
+### Reading TypeScript errors (Level 1)
+- `file(line,col): error TS2551: Property 'goalFor' does not exist... Did you mean 'goalsFor'?` Read the location, the problem and the suggestion.
+- When a property "doesn't exist", decide **which side is wrong**: the code using it or the type defining it. Editing the type to silence the error just moves it (`standings.ts` then failed because the type promised fields nothing creates).
+- `interface B extends A` means B silently includes all of A's fields. `...record` (spread) copies every field into a new object. Ctrl+click jumps to a definition.
+
+### Responsive tables (Level 2)
+- Tailwind is mobile-first: `hidden sm:table-cell` means hidden on phones, shown from 640px. Header `<th>` and body `<td>` must hide together or the columns misalign. Test with DevTools device mode (F12 → Ctrl+Shift+M).
+
 ## Areas to improve
+- **Save files before testing** (happened twice). Turn on VS Code File → Auto Save.
+- Fix the *usage* when a property name is wrong; don't change the type to match a typo.
 - Commit message quality and email privacy (habits).
 - Knowing where code belongs (UI vs logic).

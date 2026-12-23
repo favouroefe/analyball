@@ -19,13 +19,16 @@
 4. `npm install` (node_modules isn't in Git), then `npm test` and `npm run dev` to confirm.
 5. Create an empty `.env.local` and check `git check-ignore -v .env.local`. Add the API key later, typed by the user in their editor.
 
-### Exact next steps: Phase 2 (frontend foundation and dashboard)
-1. New branch, e.g. `feature/dashboard-layout`.
-2. Replace the starter `page.tsx` with an Analyball layout: header/nav, dashboard shell, placeholder sections (players, teams, rankings). Use clearly labelled **sample** data only (never invented stats presented as real), kept separate (e.g. `src/data/sample/`).
-3. Introduce React components and props (Level 1/2) with a reusable component such as a stat card; give the user a hint-first exercise building one.
-4. Consider `impeccable` skill / design guidance for visual design. Accessible and responsive.
-5. In parallel or just before Phase 3: research API-Football (free tier limits, coverage, licensing) and pick ONE competition with the user.
-6. Optional: install GitHub CLI (`gh`).
+### Phase 2 progress (branch `feature/dashboard-layout`, uncommitted)
+- League overview page built on a **fictional sample league** (8 clubs, 8 players, round 14), "matchday broadcast" dark design (user's choice), Barlow + Barlow Condensed fonts, tokens in `globals.css` (`night`, `pitch`, `stand`, `line`, `chalk`, `muted`, `floodlight`, `win/draw/loss`).
+- New: `src/types/football.ts`, `src/data/sample/league.ts`, `src/lib/analytics/standings.ts` (`buildStandings`, `summariseLeague`, `rankScorersPer90`) + tests (13 total pass), components `SiteHeader`, `SampleDataNotice`, `ResultsStrip`, `StatBlock`, `StandingsTable`, `FormGuide`, `ScorersPer90`.
+- Verified: tsc, lint, build, tests; screenshots at 1366px and true 390px look correct.
+
+### Exact next steps
+1. User reviews the page (`npm run dev`), then does the hint-first exercise (add a "Clean sheets"/assists-per-90 style change, see LEARNING.md practice log).
+2. Commit on the branch, push, PR #2, merge.
+3. Then Phase 3 prep: research API-Football (free tier limits, coverage, licensing), pick ONE competition with the user.
+4. Optional: `/impeccable init` to write PRODUCT.md/DESIGN.md capturing the design system.
 
 ### Decisions made
 - Use the existing repo; do not create a new one or rename anything.
@@ -35,6 +38,7 @@
 - `gh` is optional and deferred.
 - **Next.js App Router** chosen over Pages Router (user decision, 2026-12-23).
 - Analytics/rating maths lives in `src/lib/analytics/` as pure functions, never in components.
+- Phase 2: dashboard leads with a league overview; visual direction "matchday broadcast" (dark, one floodlight-yellow accent). Sample data is a fictional league, never real clubs with invented stats. Goals-per-90 ranking requires 450+ minutes.
 
 ### Open questions / bugs
 - No bugs. Open question: which single competition to start with (decide after researching API-Football's free-tier coverage, request limits and licensing).
@@ -49,7 +53,7 @@
 - [x] Phase 1: Next.js + TypeScript + Tailwind scaffold 
 - [x] Phase 1: Vitest + first test (per90)
 - [x] Phase 1: first PR merged into main (PR #1)
-- [ ] Phase 2: frontend foundation and dashboard
+- [ ] Phase 2: frontend foundation and dashboard (built on branch; PR pending)
 - [ ] Phase 3: API-Football integration (research first)
 - [ ] Phase 4: database (Supabase/PostgreSQL)
 - [ ] Phase 5: player profiles
