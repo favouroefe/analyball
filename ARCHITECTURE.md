@@ -42,5 +42,7 @@ competitions, teams, players, matches, player_match_stats, team_match_stats, ing
 
 ## Open decisions
 - Which single competition to start with (depends on API-Football's coverage, request limits and licensing; research before Phase 3).
-- App Router vs Pages Router (recommendation: App Router, the current Next.js default).
+
+## Decided
+- **App Router** (Next.js 16.5, React 19.3, TypeScript, Tailwind 4, ESLint), `src/` directory, `@/*` import alias for `src/*`.
 - Test framework (likely Vitest).
