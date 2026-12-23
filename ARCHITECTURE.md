@@ -37,6 +37,14 @@ analyball/
 ```
 Rule: **UI shows data, `lib/analytics` calculates, `lib/providers` fetches.** Keeping these apart makes testing easy and lets us change one part without breaking others.
 
+## Current code (Phase 2)
+- `src/types/football.ts`: shared types (`Team`, `TeamRecord`, `StandingsRow`, `Player`, `MatchResult`, `DataSource`). `DataSource.kind` is `"sample" | "live"` so the UI can always label sample data.
+- `src/data/sample/league.ts`: fictional sample league. Will be replaced by provider/database data with the same types.
+- `src/lib/analytics/`: `per90`, `buildStandings` (3/1/0 points; tie-breaks points → GD → GF → id), `summariseLeague`, `rankScorersPer90` (min-minutes threshold).
+- `src/components/`: presentational Server Components that receive data via props, with no fetching or maths.
+- `src/app/page.tsx`: wires data → analytics → components.
+- Design tokens: `src/app/globals.css` (`@theme`), fonts in `layout.tsx`.
+
 ## Database (Phase 4, draft entities)
 competitions, teams, players, matches, player_match_stats, team_match_stats, ingestion_log (timestamps for data updates). Real data and sample data kept clearly separate.
 

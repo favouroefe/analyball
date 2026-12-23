@@ -71,3 +71,5 @@ README.md, CLAUDE.md, LEARNING.md (student's journal), ARCHITECTURE.md, TODO.md,
 
 ## Environment notes
 Windows 11, PowerShell/Git Bash. Node 24, npm 11, Python 3.14, Git 2.55. GitHub CLI (`gh`) not installed on the first machine (optional). Git Credential Manager is the credential helper, so pushes authenticate through the browser.
+Run Vitest via the PowerShell tool (`npx.cmd vitest run`). In Claude's Git Bash it can fail with "Cannot read properties of undefined (reading 'config')" (environment quirk, not a project bug).
+Screenshots: build, `next start -p 3123`, headless Edge (`msedge --headless=new --screenshot`). Headless windows can't go below ~500px wide, so for phone widths load the page in a 390px iframe.
