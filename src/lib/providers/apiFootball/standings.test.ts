@@ -1,42 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapStandings, parseForm } from "@/lib/providers/apiFootball/standings";
-
-// FICTIONAL test data shaped exactly like API-Football's /standings response.
-// Real API responses are never committed (provider Terms not yet checked); the
-// real table is checked locally with `npm run api:standings` instead.
-
-interface RowInput {
-  rank: number;
-  id: number;
-  name: string;
-  w: number;
-  d: number;
-  l: number;
-  gf: number;
-  ga: number;
-  form?: string | null;
-}
-
-function apiRow({ rank, id, name, w, d, l, gf, ga, form = "WDLWW" }: RowInput) {
-  return {
-    rank,
-    team: { id, name, logo: "https://example.invalid/logo.png" },
-    points: w * 3 + d,
-    goalsDiff: gf - ga,
-    group: "Sample League",
-    form,
-    status: "same",
-    description: null,
-    all: { played: w + d + l, win: w, draw: d, lose: l, goals: { for: gf, against: ga } },
-    home: {}, // present in the real response; we don't use it yet
-    away: {},
-    update: "2026-12-20T00:00:00+00:00",
-  };
-}
-
-function apiResponse(rows: unknown[]) {
-  return [{ league: { id: 999, name: "Sample League", season: 2024, standings: [rows] } }];
-}
+import { apiResponse, apiRow } from "@/lib/providers/apiFootball/testData";
 
 const northbridge = apiRow({ rank: 1, id: 901, name: "Northbridge FC", w: 10, d: 2, l: 2, gf: 31, ga: 12, form: "WWDWW" });
 const harbour = apiRow({ rank: 2, id: 902, name: "Harbour City", w: 9, d: 2, l: 3, gf: 27, ga: 15, form: "DWWLW" });

@@ -2,7 +2,8 @@
 // Everything outside src/lib/providers sees only StandingsRow and Team, never
 // API-Football's field names, so swapping provider later touches only this folder.
 
-import type { MatchOutcome, StandingsRow, Team } from "@/types/football";
+import type { StandingsResult, StandingsTeam } from "@/lib/providers/types";
+import type { MatchOutcome, StandingsRow } from "@/types/football";
 import { ApiFootballError } from "./client.ts";
 import { describe, isRecord } from "./guards.ts";
 
@@ -13,13 +14,8 @@ const FORM_STRING_NEWEST_FIRST = true;
 
 const FORM_LENGTH = 5;
 
-/** Standings give a team's id and name only; three-letter codes come from /teams later. */
-export type StandingsTeam = Pick<Team, "id" | "name">;
-
-export interface MappedStandings {
-  teams: StandingsTeam[];
-  rows: StandingsRow[];
-}
+/** Everything in a StandingsResult except `source`, which the provider adds. */
+export type MappedStandings = Omit<StandingsResult, "source">;
 
 type Json = Record<string, unknown>;
 

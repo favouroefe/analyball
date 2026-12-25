@@ -112,6 +112,9 @@ _Last updated: 2026-12-23_
 - **Consistency checks** catch bad data: W+D+L must equal played, GF−GA must equal GD. Points aren't checked because real leagues sometimes deduct points.
 - **Verify assumptions with data, not memory:** the direction of the `form` string was confirmed against Arsenal's real fixtures before we relied on it.
 - **When a test fails, decide which side is wrong.** The first form test failed because the *test's* expectation was reversed, not the code.
+- **Program to an interface:** `FootballDataProvider` is a promise ("I can give you standings"); API-Football is one implementation. Pages depend on the promise, so the provider can change without touching them. Provider-private details (league id 39) stay inside the implementation.
+- **Inheritance for errors:** `class ApiFootballError extends ProviderError`, so `instanceof ProviderError` catches every provider's failures while logs still show which provider failed.
+- **Injecting the clock** (`now = () => new Date()`) works like injecting `fetch`: tests pass a fixed time, so timestamps are predictable.
 
 ## Independent practice log
 | Date | Task | Outcome |

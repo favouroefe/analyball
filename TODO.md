@@ -30,7 +30,8 @@
 2. ~~API-Football client~~ done (`src/lib/providers/apiFootball/`, 9 tests with fake fetch, `server-only` installed). Still to teach properly: async/await, HTTP status vs API errors, dependency injection (Level 1).
 3. ~~Live check~~ done: `npm run api:status` reported Free plan active and PL 2024 accessible (20 teams). Limits recorded in ARCHITECTURE.md.
 4. ~~Standings mapper~~ done (`standings.ts`, 11 tests on fictional API-shaped data; `npm run api:standings` maps the real cached 2024/25 table). Real API data is **not** committed (Terms unchecked); it lives in git-ignored `.cache/`.
-5. **Next:** define the provider interface (the adapter boundary the app depends on, e.g. `getStandings(leagueId, season)`), then decide where data flows: straight into Phase 4 (Supabase) rather than showing live API data on the page. Open PR #3 once the interface is in.
+5. ~~Provider interface~~ done: `src/lib/providers/types.ts` (`FootballDataProvider.getStandings(competition, season)`, our own `CompetitionKey` names, `StandingsResult` with a `DataSource`), `errors.ts` (`ProviderError`; `ApiFootballError` extends it), `apiFootball/provider.ts` (the implementation; the only place that maps "premier-league" → 39). Server code uses `footballData` from `apiFootball/server.ts`. 38 tests, build OK.
+   **Next:** push the branch and open PR #3 (template in `.github/`). Then Phase 4: Supabase schema + a paced, resumable sync that calls `footballData` and stores results; pages read only from the DB.
 6. Phase 4 (database) stores the backfill; the sync must be resumable across days and paced (≤ 10/min) because of the 100/day quota.
 
 ### Decisions made

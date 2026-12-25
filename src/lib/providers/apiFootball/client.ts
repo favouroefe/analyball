@@ -8,24 +8,16 @@
 // - Plain Node runs this file directly (scripts/), so project imports must be relative
 //   with a .ts extension. The "@/..." alias only works for `import type`.
 
+import { ProviderError, type ProviderErrorKind } from "../errors.ts";
 import { isRecord } from "./guards.ts";
 
 export const API_FOOTBALL_BASE_URL = "https://v3.football.api-sports.io";
 
-export type ApiFootballErrorKind =
-  | "missing-key" // FOOTBALL_API_KEY not configured
-  | "network" // request never got a response (offline, DNS, timeout)
-  | "http" // server answered with a non-2xx status
-  | "api" // HTTP 200 but API-Football reported errors (bad key, quota, plan limits)
-  | "invalid-response"; // body wasn't the shape we expect
-
-export class ApiFootballError extends Error {
-  readonly kind: ApiFootballErrorKind;
-
-  constructor(kind: ApiFootballErrorKind, message: string, options?: { cause?: unknown }) {
-    super(message, options);
+/** A ProviderError raised by API-Football code. `instanceof ProviderError` is still true. */
+export class ApiFootballError extends ProviderError {
+  constructor(kind: ProviderErrorKind, message: string, options?: { cause?: unknown }) {
+    super(kind, message, options);
     this.name = "ApiFootballError";
-    this.kind = kind;
   }
 }
 
