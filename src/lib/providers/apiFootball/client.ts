@@ -5,8 +5,10 @@
 //   use a fake fetch and this file never reads environment variables itself.
 // - Every failure becomes an ApiFootballError with a `kind`, so callers can react to
 //   "bad key" differently from "network down" without parsing message strings.
-// - This file must only use `import type` from other project files, so the plain-Node
-//   script in scripts/ can run it directly.
+// - Plain Node runs this file directly (scripts/), so project imports must be relative
+//   with a .ts extension. The "@/..." alias only works for `import type`.
+
+import { isRecord } from "./guards.ts";
 
 export const API_FOOTBALL_BASE_URL = "https://v3.football.api-sports.io";
 
@@ -54,10 +56,6 @@ export interface ApiFootballClientOptions {
 }
 
 type QueryParams = Record<string, string | number>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * API-Football returns `errors` as an empty array when all is well, or as an

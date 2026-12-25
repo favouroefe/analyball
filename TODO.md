@@ -29,8 +29,9 @@
 1. ~~Account + key~~ done on machine 1. **Other computer: copy the same key into its `.env.local` (one free account only, so never sign up again).**
 2. ~~API-Football client~~ done (`src/lib/providers/apiFootball/`, 9 tests with fake fetch, `server-only` installed). Still to teach properly: async/await, HTTP status vs API errors, dependency injection (Level 1).
 3. ~~Live check~~ done: `npm run api:status` reported Free plan active and PL 2024 accessible (20 teams). Limits recorded in ARCHITECTURE.md.
-4. **Next:** save one real standings response as a test fixture (`src/lib/providers/apiFootball/fixtures/`, no secrets or personal data in it), write a validated mapper to our `StandingsRow`/`Team` types, and test it against the fixture. Then define the provider interface (adapter) that the app depends on.
-5. Phase 4 (database) stores the backfill; the sync must be resumable across days and paced (≤ 10/min) because of the 100/day quota.
+4. ~~Standings mapper~~ done (`standings.ts`, 11 tests on fictional API-shaped data; `npm run api:standings` maps the real cached 2024/25 table). Real API data is **not** committed (Terms unchecked); it lives in git-ignored `.cache/`.
+5. **Next:** define the provider interface (the adapter boundary the app depends on, e.g. `getStandings(leagueId, season)`), then decide where data flows: straight into Phase 4 (Supabase) rather than showing live API data on the page. Open PR #3 once the interface is in.
+6. Phase 4 (database) stores the backfill; the sync must be resumable across days and paced (≤ 10/min) because of the 100/day quota.
 
 ### Decisions made
 - Use the existing repo; do not create a new one or rename anything.
