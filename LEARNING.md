@@ -25,7 +25,9 @@ _Last updated: 2026-12-23_
 
 **Introduced, not yet practised:** TypeScript interfaces/unions, React components/props, array methods (map/filter/reduce/sort).
 
-**Not yet covered:** async/await, REST in code, SQL, the rating maths. Testing: introduced and practised once (wrote a per90 test).
+**Introduced, not yet practised (Phase 3):** REST calls in code, async/await, HTTP status vs API-level errors, runtime validation of external JSON, dependency injection for testing, the adapter/mapper pattern, caching to save quota.
+
+**Not yet covered:** SQL, the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
 **Habits to build:**
 - Name tests after the behaviour they check; use `toBeCloseTo` for division results.
@@ -96,6 +98,23 @@ _Last updated: 2026-12-23_
 
 ### TypeScript types (Level 1)
 - `interface` describes an object's shape. A union type like `"W" | "D" | "L"` allows only those values. `extends` builds on another type. `Partial<T>` makes every field optional (handy for test helpers). `?` marks optional props.
+
+### Calling an external API (Level 1)
+- **REST + headers:** we `GET` a URL with query parameters (`/standings?league=39&season=2024`) and prove who we are with the `x-apisports-key` header. The key never goes in the URL.
+- **async/await:** network calls take time, so `fetch` returns a Promise; `await` pauses that function until the answer arrives without freezing the whole program.
+- **Two layers of failure:** HTTP status (`res.ok`) says whether the server answered normally. API-Football can still answer `200 OK` with an `errors` field (bad key, plan limits), so we check both. Each failure becomes an `ApiFootballError` with a `kind`, so callers can react differently.
+- **Dependency injection:** the client receives `apiKey` and `fetchFn` instead of grabbing them itself, so tests pass a fake fetch and never spend quota.
+- **Quota and caching:** 100 requests/day on the free plan. `npm run api:standings` saves the response in `.cache/` (git-ignored) and reuses it, so re-running costs 0 requests.
+
+### Validating external data and the adapter pattern (Level 1)
+- TypeScript types disappear at runtime, so JSON from outside must be **checked with real code** (`isRecord`, `readNumber`) before we trust it. A missing or wrong field throws a clear error that names the club.
+- The **mapper** (`mapStandings`) translates API-Football names (`win`, `goalsDiff`, `all.goals.for`) into our types (`won`, `goalDifference`, `goalsFor`). Only `src/lib/providers/` knows the provider's format, so swapping provider later touches one folder.
+- **Consistency checks** catch bad data: W+D+L must equal played, GF−GA must equal GD. Points aren't checked because real leagues sometimes deduct points.
+- **Verify assumptions with data, not memory:** the direction of the `form` string was confirmed against Arsenal's real fixtures before we relied on it.
+- **When a test fails, decide which side is wrong.** The first form test failed because the *test's* expectation was reversed, not the code.
+- **Program to an interface:** `FootballDataProvider` is a promise ("I can give you standings"); API-Football is one implementation. Pages depend on the promise, so the provider can change without touching them. Provider-private details (league id 39) stay inside the implementation.
+- **Inheritance for errors:** `class ApiFootballError extends ProviderError`, so `instanceof ProviderError` catches every provider's failures while logs still show which provider failed.
+- **Injecting the clock** (`now = () => new Date()`) works like injecting `fetch`: tests pass a fixed time, so timestamps are predictable.
 
 ## Independent practice log
 | Date | Task | Outcome |

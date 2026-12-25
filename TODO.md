@@ -19,16 +19,20 @@
 4. `npm install` (node_modules isn't in Git), then `npm test` and `npm run dev` to confirm.
 5. Create an empty `.env.local` and check `git check-ignore -v .env.local`. Add the API key later, typed by the user in their editor.
 
-### Phase 2 progress (branch `feature/dashboard-layout`, uncommitted)
-- League overview page built on a **fictional sample league** (8 clubs, 8 players, round 14), "matchday broadcast" dark design (user's choice), Barlow + Barlow Condensed fonts, tokens in `globals.css` (`night`, `pitch`, `stand`, `line`, `chalk`, `muted`, `floodlight`, `win/draw/loss`).
-- New: `src/types/football.ts`, `src/data/sample/league.ts`, `src/lib/analytics/standings.ts` (`buildStandings`, `summariseLeague`, `rankScorersPer90`) + tests (13 total pass), components `SiteHeader`, `SampleDataNotice`, `ResultsStrip`, `StatBlock`, `StandingsTable`, `FormGuide`, `ScorersPer90`.
-- Verified: tsc, lint, build, tests; screenshots at 1366px and true 390px look correct.
+### State (2026-12-25)
+- Phase 2 foundation merged (PR #2, `0d5bacc`). PR template added on main (`3121762`). Dashboard shows a fictional sample league.
+- Phase 3 started on branch `feature/api-football-provider`. Research done; decisions recorded in ARCHITECTURE.md ("Decided"): free plan, Premier League (id 39), season 2024.
+- API-Football client built and verified live (2026-12-25). Uncommitted on the branch.
+- **Unverified:** API-Football terms on storing/displaying data (site blocks automated fetches). The user must read https://www.api-football.com/terms before any public deployment that shows API data. The FAQ says logos/images carry no rights, so no club badges for now.
 
-### Exact next steps
-1. User reviews the page (`npm run dev`), then does the hint-first exercise (add a "Clean sheets"/assists-per-90 style change, see LEARNING.md practice log).
-2. Commit on the branch, push, PR #2, merge.
-3. Then Phase 3 prep: research API-Football (free tier limits, coverage, licensing), pick ONE competition with the user.
-4. Optional: `/impeccable init` to write PRODUCT.md/DESIGN.md capturing the design system.
+### Exact next steps (Phase 3)
+1. ~~Account + key~~ done on machine 1. **Other computer: copy the same key into its `.env.local` (one free account only, so never sign up again).**
+2. ~~API-Football client~~ done (`src/lib/providers/apiFootball/`, 9 tests with fake fetch, `server-only` installed). Still to teach properly: async/await, HTTP status vs API errors, dependency injection (Level 1).
+3. ~~Live check~~ done: `npm run api:status` reported Free plan active and PL 2024 accessible (20 teams). Limits recorded in ARCHITECTURE.md.
+4. ~~Standings mapper~~ done (`standings.ts`, 11 tests on fictional API-shaped data; `npm run api:standings` maps the real cached 2024/25 table). Real API data is **not** committed (Terms unchecked); it lives in git-ignored `.cache/`.
+5. ~~Provider interface~~ done: `src/lib/providers/types.ts` (`FootballDataProvider.getStandings(competition, season)`, our own `CompetitionKey` names, `StandingsResult` with a `DataSource`), `errors.ts` (`ProviderError`; `ApiFootballError` extends it), `apiFootball/provider.ts` (the implementation; the only place that maps "premier-league" → 39). Server code uses `footballData` from `apiFootball/server.ts`. 38 tests, build OK.
+   **Next:** push the branch and open PR #3 (template in `.github/`). Then Phase 4: Supabase schema + a paced, resumable sync that calls `footballData` and stores results; pages read only from the DB.
+6. Phase 4 (database) stores the backfill; the sync must be resumable across days and paced (≤ 10/min) because of the 100/day quota.
 
 ### Decisions made
 - Use the existing repo; do not create a new one or rename anything.
@@ -38,10 +42,11 @@
 - `gh` is optional and deferred.
 - **Next.js App Router** chosen over Pages Router (user decision, 2026-12-23).
 - Analytics/rating maths lives in `src/lib/analytics/` as pure functions, never in components.
+- Phase 3: API-Football free plan, Premier League, season 2024/25 (user decision 2026-12-25).
 - Phase 2: dashboard leads with a league overview; visual direction "matchday broadcast" (dark, one floodlight-yellow accent). Sample data is a fictional league, never real clubs with invented stats. Goals-per-90 ranking requires 450+ minutes.
 
 ### Open questions / bugs
-- No bugs. Open question: which single competition to start with (decide after researching API-Football's free-tier coverage, request limits and licensing).
+- No bugs. (Competition question resolved: Premier League 2024.)
 - The README's original two lines were preserved and expanded.
 
 ## Milestones
@@ -53,8 +58,8 @@
 - [x] Phase 1: Next.js + TypeScript + Tailwind scaffold 
 - [x] Phase 1: Vitest + first test (per90)
 - [x] Phase 1: first PR merged into main (PR #1)
-- [ ] Phase 2: frontend foundation and dashboard (built on branch; PR pending)
-- [ ] Phase 3: API-Football integration (research first)
+- [x] Phase 2: frontend foundation and dashboard (PR #2; more pages come with real data)
+- [ ] Phase 3: API-Football integration (research done; provider module next)
 - [ ] Phase 4: database (Supabase/PostgreSQL)
 - [ ] Phase 5: player profiles
 - [ ] Phase 6: rating algorithm
