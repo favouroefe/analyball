@@ -45,8 +45,17 @@ Rule: **UI shows data, `lib/analytics` calculates, `lib/providers` fetches.** Ke
 - `src/app/page.tsx`: wires data → analytics → components.
 - Design tokens: `src/app/globals.css` (`@theme`), fonts in `layout.tsx`.
 
-## Database (Phase 4, draft entities)
-competitions, teams, players, matches, player_match_stats, team_match_stats, ingestion_log (timestamps for data updates). Real data and sample data kept clearly separate.
+## Database (Phase 4)
+Supabase project (free plan), one per developer account; both computers use the same project and keys. Schema changes are SQL files in `supabase/migrations/`, run by hand in the dashboard's SQL Editor (no Supabase CLI or GitHub integration yet). Never edit a migration that has run.
+
+**Built (migration 1):**
+- `teams`: `id` (ours, identity), `api_football_id` (unique lookup), `name`.
+- `standings`: primary key `(competition, season, team_id)`, `team_id → teams.id`. Stored: position, won, drawn, lost, goals_for, goals_against, points (not derived: deductions exist), form (text, oldest first, `^[WDL]{0,5}$`), updated_at. **Generated** by Postgres: `played`, `goal_difference`. Check constraints mirror the mapper's validation.
+- Security: `anon`/`authenticated` are granted `select` only, and RLS is on with read-only policies. The secret key (`service_role`) bypasses RLS and is used only by server-side sync code. `npm run db:status` verifies the keys, the tables, and that the publishable key **cannot write**.
+
+**Data flow:** `npm run sync:standings` → `footballData`-style provider (1 request) → `src/lib/db/standingsRows.ts` (pure conversion, tested) → `src/lib/db/saveStandings.ts` (upsert teams, read back our ids, upsert standings). Idempotent: re-running updates the same rows. Scripts build their own client/provider because `server.ts` imports `server-only`, which plain Node can't load.
+
+**Later (draft):** players, matches, player_match_stats, team_match_stats, a sync log (runs, status, requests used). Real data and sample data kept clearly separate.
 
 ## Open decisions
 

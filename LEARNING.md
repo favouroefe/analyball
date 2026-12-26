@@ -27,7 +27,9 @@ _Last updated: 2026-12-23_
 
 **Introduced, not yet practised (Phase 3):** REST calls in code, async/await, HTTP status vs API-level errors, runtime validation of external JSON, dependency injection for testing, the adapter/mapper pattern, caching to save quota.
 
-**Not yet covered:** SQL, the rating maths. Testing: introduced and practised once (wrote a per90 test).
+**Introduced, not yet practised (Phase 4):** reading SQL `create table`, primary/composite/foreign keys, check constraints, generated columns, normalisation, upserts, privileges + Row Level Security, least privilege. Made two good schema decisions independently (calculate goal difference; spotted that other columns are derivable too). Next: write a SQL query yourself.
+
+**Not yet covered:** writing SQL queries (SELECT/JOIN), the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
 **Habits to build:**
 - Name tests after the behaviour they check; use `toBeCloseTo` for division results.
@@ -116,6 +118,21 @@ _Last updated: 2026-12-23_
 - **Inheritance for errors:** `class ApiFootballError extends ProviderError`, so `instanceof ProviderError` catches every provider's failures while logs still show which provider failed.
 - **Injecting the clock** (`now = () => new Date()`) works like injecting `fetch`: tests pass a fixed time, so timestamps are predictable.
 
+### Database design (Level 1)
+- **Why not one flat table:** with nothing saying "this is Arsenal's 2024 row", re-running the sync duplicates every row. And team names copied into every table drift apart when one is fixed.
+- **Primary key** = what makes a row unique. It can be several columns together (a **composite** key): standings are unique by `(competition, season, team_id)`.
+- **Foreign key** = a column pointing at another table's row (`team_id → teams.id`). Postgres refuses standings for a team that doesn't exist. Storing each fact once and pointing to it is **normalisation**.
+- **Our own ids vs the provider's:** `teams.id` is ours; `api_football_id` is just a lookup column. Swapping provider wouldn't change our ids.
+- **Only calculate what is ALWAYS true.** `played = W+D+L` and `goal_difference = GF−GA` are **generated columns** (Postgres computes them, nobody can write them). `points` is stored because points deductions break `3W+D`; `position` is stored because tie-breakers need data we don't have.
+- **Check constraints** repeat our TypeScript validation inside the database, so bad data is stopped even if a future bug skips the mapper.
+- **Upsert** = insert, or update if the key already exists. It makes the sync safe to re-run (verified: two runs, still 20 rows).
+- **Migrations:** schema changes live as SQL files in `supabase/migrations/`, so both computers can rebuild the same database. Never edit one that has run; write a new one.
+
+### Database security (Level 1)
+- Two Supabase keys: **publishable** (limited by Row Level Security, could go in a browser) and **secret** (bypasses RLS, server only, like the API key). Use the weakest key that can do the job: **least privilege**.
+- Two locks: **privileges** (`grant select` only to `anon`) and **RLS policies** (a read policy, no write policy). Either alone blocks writes; both means one mistake doesn't open the database.
+- **Prove security, don't assume it:** `npm run db:status` really tries a write with the publishable key and checks it is refused.
+
 ## Independent practice log
 | Date | Task | Outcome |
 |---|---|---|
@@ -124,6 +141,8 @@ _Last updated: 2026-12-23_
 | 2026-12-23 | Fixed PowerShell execution policy, ran dev server, edited `page.tsx` heading + Tailwind size | Done |
 | 2026-12-23 | Added GF/GA columns to StandingsTable, hidden on phones | Done after 3 rounds: forgot headers at first, then fixed a typo by editing the type instead of the usage, then didn't save. Ended correct; good debugging practice |
 | 2026-12-23 | Wrote own per90 test (5 in 9 min → 50) | Done; maths correct. Improve: descriptive test names, `toBeCloseTo` after division. Needed help with where tests go in the file and saving. Spotted that per90 is stat-agnostic, which led to learning DRY |
+| 2026-12-26 | Schema decision: store or calculate goal difference? | Chose calculate ("it's just GF minus GA"), correct reasoning (one source of truth). Then noticed other columns are derivable too, which led to `played` becoming generated and the "points deductions" exception |
+| 2026-12-26 | Created the Supabase project, put keys in `.env.local`, ran the first migration in the SQL Editor | Done; all security checks passed |
 
 ### Reading TypeScript errors (Level 1)
 - `file(line,col): error TS2551: Property 'goalFor' does not exist... Did you mean 'goalsFor'?` Read the location, the problem and the suggestion.
