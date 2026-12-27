@@ -2,17 +2,17 @@
 // (src/lib/providers/types.ts) to the HTTP client and the mappers in this folder.
 
 import type { CompetitionKey, FootballDataProvider, Season, StandingsResult } from "../types.ts";
-import { formatSeason } from "../types.ts";
+import { sourceLabel } from "../types.ts";
 import type { ApiFootballClient } from "./client.ts";
 import { mapStandings } from "./standings.ts";
 
 /**
- * Our competition names → API-Football's league ids and display names.
- * Typed as Record<CompetitionKey, ...>, so adding a competition to CompetitionKey
+ * Our competition names → API-Football's league ids.
+ * Typed as Record<CompetitionKey, number>, so adding a competition to CompetitionKey
  * is a type error here until its API-Football id is filled in.
  */
-const COMPETITIONS: Record<CompetitionKey, { leagueId: number; name: string }> = {
-  "premier-league": { leagueId: 39, name: "Premier League" },
+const LEAGUE_IDS: Record<CompetitionKey, number> = {
+  "premier-league": 39,
 };
 
 export function createApiFootballProvider(
@@ -23,8 +23,7 @@ export function createApiFootballProvider(
     id: "api-football",
 
     async getStandings(competition: CompetitionKey, season: Season): Promise<StandingsResult> {
-      const { leagueId, name } = COMPETITIONS[competition];
-      const { data } = await client.get("/standings", { league: leagueId, season });
+      const { data } = await client.get("/standings", { league: LEAGUE_IDS[competition], season });
       const { teams, rows } = mapStandings(data);
 
       return {
@@ -32,7 +31,7 @@ export function createApiFootballProvider(
         rows,
         source: {
           kind: "live",
-          label: `${name} ${formatSeason(season)} · API-Football`,
+          label: sourceLabel(competition, season, "API-Football"),
           updatedAt: now().toISOString(),
         },
       };

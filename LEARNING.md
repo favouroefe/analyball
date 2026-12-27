@@ -27,9 +27,9 @@ _Last updated: 2026-12-23_
 
 **Introduced, not yet practised (Phase 3):** REST calls in code, async/await, HTTP status vs API-level errors, runtime validation of external JSON, dependency injection for testing, the adapter/mapper pattern, caching to save quota.
 
-**Introduced, not yet practised (Phase 4):** reading SQL `create table`, primary/composite/foreign keys, check constraints, generated columns, normalisation, upserts, privileges + Row Level Security, least privilege. Made two good schema decisions independently (calculate goal difference; spotted that other columns are derivable too). Next: write a SQL query yourself.
+**Introduced, not yet practised (Phase 4):** reading SQL `create table`, primary/composite/foreign keys, check constraints, generated columns, normalisation, upserts, privileges + Row Level Security, least privilege. Made two good schema decisions independently (calculate goal difference; spotted that other columns are derivable too). Wrote first SQL queries with scaffolding (select/where/order by/join); next time try one from a blank editor.
 
-**Not yet covered:** writing SQL queries (SELECT/JOIN), the rating maths. Testing: introduced and practised once (wrote a per90 test).
+**Not yet covered:** aggregate SQL (`count`, `avg`, `group by`), the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
 **Habits to build:**
 - Name tests after the behaviour they check; use `toBeCloseTo` for division results.
@@ -133,6 +133,13 @@ _Last updated: 2026-12-23_
 - Two locks: **privileges** (`grant select` only to `anon`) and **RLS policies** (a read policy, no write policy). Either alone blocks writes; both means one mistake doesn't open the database.
 - **Prove security, don't assume it:** `npm run db:status` really tries a write with the publishable key and checks it is refused.
 
+### Showing database data on a page (Level 1 flow, Level 2 Next.js details)
+- Flow: page → `getLeagueTable` (cached) → `loadStandings` (query) → `fromStandingsSelect` (validate) → `StandingsResult` → components. The page never knows whether data came from the DB or the API: same shape.
+- **Caching (Level 2):** `"use cache"` + `cacheLife("hours")` means the query runs at most about once an hour, not once per visitor.
+- **Return failures, don't throw them,** when a boundary would lose the error (here: `use cache`). `{ ok: false, reason }` lets the page choose the sample fallback on purpose.
+- **Fallbacks need testing too:** we built once with a broken database URL to prove the page shows the labelled sample league instead of crashing.
+- **Ids are labels, not meaning:** `team_id` happened to equal `position` only because teams were first saved in table order.
+
 ## Independent practice log
 | Date | Task | Outcome |
 |---|---|---|
@@ -143,6 +150,7 @@ _Last updated: 2026-12-23_
 | 2026-12-23 | Wrote own per90 test (5 in 9 min → 50) | Done; maths correct. Improve: descriptive test names, `toBeCloseTo` after division. Needed help with where tests go in the file and saving. Spotted that per90 is stat-agnostic, which led to learning DRY |
 | 2026-12-26 | Schema decision: store or calculate goal difference? | Chose calculate ("it's just GF minus GA"), correct reasoning (one source of truth). Then noticed other columns are derivable too, which led to `played` becoming generated and the "points deductions" exception |
 | 2026-12-26 | Created the Supabase project, put keys in `.env.local`, ran the first migration in the SQL Editor | Done; all security checks passed |
+| 2026-12-26 | First SQL queries in the SQL Editor: `select`, `where`, `order by` (+ `desc`), then a `join` of standings → teams | Done. Started with "no clue" and worried about breaking things (learned `select` is read-only). Needed the join explained with the two tables side by side, then filled in the goal_difference column from the migration |
 
 ### Reading TypeScript errors (Level 1)
 - `file(line,col): error TS2551: Property 'goalFor' does not exist... Did you mean 'goalsFor'?` Read the location, the problem and the suggestion.

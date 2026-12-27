@@ -39,7 +39,8 @@
 - `@supabase/supabase-js` installed. `npm run sync:standings` saved the real 2024/25 table (20 teams, 20 rows); a second run proved it's idempotent. 47 tests.
 
 ### Exact next steps (Phase 4)
-1. **Next:** dashboard reads standings from Supabase (publishable key, server-side), keeping the sample-data fallback clearly labelled. Probably the user's first SQL/query exercise.
+1. ~~Dashboard reads from Supabase~~ done: `getLeagueTable` (cached hourly) → live view; falls back to the labelled sample league if the DB is unconfigured, empty or failing (tested with a broken URL). The user wrote their first SQL join in the SQL Editor. 53 tests, build OK.
+   **Next:** push `feature/database` and open PR #4. Before any public deploy: read the API-Football Terms (the live page now shows real API data).
 2. Later syncs (players, fixtures) must be resumable across days and paced (≤ 10/min) because of the 100/day quota; add a sync-log table then.
 
 ### Decisions made

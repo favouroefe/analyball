@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StandingsResult } from "../providers/types.ts";
-import { toProviderTeamId, toStandingInserts, toTeamInserts } from "./standingsRows.ts";
+import { fromStandingsSelect, toProviderTeamId, toStandingInserts, toTeamInserts } from "./standingsRows.ts";
 
 // FICTIONAL clubs, shaped like a provider result. Never real data.
 const result: StandingsResult = {
@@ -58,5 +58,44 @@ describe("toStandingInserts", () => {
   it("refuses a row whose team was not saved", () => {
     const missingHarbour = new Map([[901, 1]]);
     expect(() => toStandingInserts(result, "premier-league", 2024, missingHarbour)).toThrow(/provider id 902/);
+  });
+});
+
+describe("fromStandingsSelect", () => {
+  // A FICTIONAL row shaped like Supabase's answer to STANDINGS_SELECT.
+  const dbRow = {
+    team_id: 1, position: 1, played: 3, won: 2, drawn: 1, lost: 0,
+    goals_for: 6, goals_against: 2, goal_difference: 4, points: 7, form: "WDW",
+    updated_at: "2026-12-26T09:00:00+00:00", teams: { name: "Northbridge FC" },
+  };
+
+  it("converts database rows to our types, with our id as the team id", () => {
+    const parsed = fromStandingsSelect([dbRow]);
+    expect(parsed.teams).toEqual([{ id: "1", name: "Northbridge FC" }]);
+    expect(parsed.rows[0]).toEqual({
+      teamId: "1", position: 1, played: 3, won: 2, drawn: 1, lost: 0,
+      goalsFor: 6, goalsAgainst: 2, goalDifference: 4, points: 7, form: ["W", "D", "W"],
+    });
+  });
+
+  it("reports the OLDEST updated_at, so the page never overstates freshness", () => {
+    const newer = { ...dbRow, team_id: 2, position: 2, updated_at: "2026-12-26T10:00:00+00:00", teams: { name: "Harbour Town" } };
+    expect(fromStandingsSelect([newer, dbRow]).updatedAt).toBe("2026-12-26T09:00:00.000Z");
+  });
+
+  it("returns no rows and no date for an empty result", () => {
+    expect(fromStandingsSelect([])).toEqual({ teams: [], rows: [], updatedAt: null });
+  });
+
+  it("rejects a row without its joined team name", () => {
+    expect(() => fromStandingsSelect([{ ...dbRow, teams: null }])).toThrow(/row 1: team name is missing/);
+  });
+
+  it("rejects a form string with anything but W, D or L", () => {
+    expect(() => fromStandingsSelect([{ ...dbRow, form: "WXD" }])).toThrow(/form should be/);
+  });
+
+  it("rejects a number stored as text", () => {
+    expect(() => fromStandingsSelect([{ ...dbRow, points: "7" }])).toThrow(/points should be a number/);
   });
 });

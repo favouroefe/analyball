@@ -3,6 +3,8 @@
 //
 // Database columns use snake_case (Postgres convention); our TypeScript uses camelCase.
 
+import type { MatchOutcome, StandingsRow } from "@/types/football";
+import { isRecord } from "../providers/apiFootball/guards.ts";
 import type { CompetitionKey, Season, StandingsResult, StandingsTeam } from "../providers/types.ts";
 
 /** A row to upsert into public.teams (the database fills in our own id). */
@@ -67,4 +69,69 @@ export function toStandingInserts(
       updated_at: result.source.updatedAt,
     };
   });
+}
+
+// ── Reading: database rows → our types ──────────────────────────────────────
+
+/**
+ * The columns the dashboard reads. `teams(name)` is the join: Supabase follows the
+ * foreign key team_id → teams.id, like `join teams on standings.team_id = teams.id`.
+ */
+export const STANDINGS_SELECT =
+  "team_id, position, played, won, drawn, lost, goals_for, goals_against, goal_difference, points, form, updated_at, teams(name)";
+
+export interface ParsedStandings {
+  teams: StandingsTeam[];
+  rows: StandingsRow[];
+  /** The OLDEST updated_at among the rows (the most honest "data as of"), or null if there are no rows. */
+  updatedAt: string | null;
+}
+
+function readNumber(row: Record<string, unknown>, field: string, where: string): number {
+  const value = row[field];
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${where}: ${field} should be a number`);
+  return value;
+}
+
+function parseForm(value: unknown, where: string): MatchOutcome[] {
+  if (typeof value !== "string" || !/^[WDL]{0,5}$/.test(value)) throw new Error(`${where}: form should be up to 5 of W/D/L`);
+  return value.split("") as MatchOutcome[]; // safe: the pattern above allows only W, D and L
+}
+
+/** Validate what Supabase returned for STANDINGS_SELECT and convert it to our types. */
+export function fromStandingsSelect(data: unknown): ParsedStandings {
+  if (!Array.isArray(data)) throw new Error("Standings query did not return a list");
+
+  const teams: StandingsTeam[] = [];
+  const rows: StandingsRow[] = [];
+  let oldest: number | null = null;
+
+  for (const [index, row] of data.entries()) {
+    const where = `Standings row ${index + 1}`;
+    if (!isRecord(row)) throw new Error(`${where} is not an object`);
+    const team = row.teams;
+    if (!isRecord(team) || typeof team.name !== "string") throw new Error(`${where}: team name is missing`);
+
+    const updated = typeof row.updated_at === "string" ? Date.parse(row.updated_at) : NaN;
+    if (Number.isNaN(updated)) throw new Error(`${where}: updated_at is not a date`);
+    oldest = oldest === null ? updated : Math.min(oldest, updated);
+
+    const teamId = String(readNumber(row, "team_id", where)); // our database id, as a string like Team.id
+    teams.push({ id: teamId, name: team.name });
+    rows.push({
+      teamId,
+      position: readNumber(row, "position", where),
+      played: readNumber(row, "played", where),
+      won: readNumber(row, "won", where),
+      drawn: readNumber(row, "drawn", where),
+      lost: readNumber(row, "lost", where),
+      goalsFor: readNumber(row, "goals_for", where),
+      goalsAgainst: readNumber(row, "goals_against", where),
+      goalDifference: readNumber(row, "goal_difference", where),
+      points: readNumber(row, "points", where),
+      form: parseForm(row.form, where),
+    });
+  }
+
+  return { teams, rows, updatedAt: oldest === null ? null : new Date(oldest).toISOString() };
 }
