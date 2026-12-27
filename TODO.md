@@ -31,8 +31,17 @@
 3. ~~Live check~~ done: `npm run api:status` reported Free plan active and PL 2024 accessible (20 teams). Limits recorded in ARCHITECTURE.md.
 4. ~~Standings mapper~~ done (`standings.ts`, 11 tests on fictional API-shaped data; `npm run api:standings` maps the real cached 2024/25 table). Real API data is **not** committed (Terms unchecked); it lives in git-ignored `.cache/`.
 5. ~~Provider interface~~ done: `src/lib/providers/types.ts` (`FootballDataProvider.getStandings(competition, season)`, our own `CompetitionKey` names, `StandingsResult` with a `DataSource`), `errors.ts` (`ProviderError`; `ApiFootballError` extends it), `apiFootball/provider.ts` (the implementation; the only place that maps "premier-league" → 39). Server code uses `footballData` from `apiFootball/server.ts`. 38 tests, build OK.
-   **Next:** push the branch and open PR #3 (template in `.github/`). Then Phase 4: Supabase schema + a paced, resumable sync that calls `footballData` and stores results; pages read only from the DB.
-6. Phase 4 (database) stores the backfill; the sync must be resumable across days and paced (≤ 10/min) because of the 100/day quota.
+   Merged as PR #3 (`5db2f28`). **Phase 3 complete.**
+
+### State (2026-12-26): Phase 4 on branch `feature/database`
+- Supabase project created (free plan). Keys in `.env.local` as `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (placeholders in `.env.example`). **Other computer: copy the same three lines into its `.env.local`.**
+- Migration 1 (`supabase/migrations/20261225120000_create_teams_and_standings.sql`) has been run in the SQL Editor. `npm run db:status`: all checks pass, including "publishable key cannot write".
+- `@supabase/supabase-js` installed. `npm run sync:standings` saved the real 2024/25 table (20 teams, 20 rows); a second run proved it's idempotent. 47 tests.
+
+### Exact next steps (Phase 4)
+1. ~~Dashboard reads from Supabase~~ done: `getLeagueTable` (cached hourly) → live view; falls back to the labelled sample league if the DB is unconfigured, empty or failing (tested with a broken URL). The user wrote their first SQL join in the SQL Editor. 53 tests, build OK.
+   **Next:** push `feature/database` and open PR #4. Before any public deploy: read the API-Football Terms (the live page now shows real API data).
+2. Later syncs (players, fixtures) must be resumable across days and paced (≤ 10/min) because of the 100/day quota; add a sync-log table then.
 
 ### Decisions made
 - Use the existing repo; do not create a new one or rename anything.
@@ -59,7 +68,7 @@
 - [x] Phase 1: Vitest + first test (per90)
 - [x] Phase 1: first PR merged into main (PR #1)
 - [x] Phase 2: frontend foundation and dashboard (PR #2; more pages come with real data)
-- [ ] Phase 3: API-Football integration (research done; provider module next)
+- [x] Phase 3: API-Football integration (PR #3)
 - [ ] Phase 4: database (Supabase/PostgreSQL)
 - [ ] Phase 5: player profiles
 - [ ] Phase 6: rating algorithm

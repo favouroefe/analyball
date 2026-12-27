@@ -3,7 +3,8 @@ import { FormGuide } from "@/components/FormGuide";
 
 interface StandingsTableProps {
   rows: StandingsRow[];
-  teamsById: Map<string, Team>;
+  /** Only the name is used, so teams from the database (no short codes yet) work too. */
+  teamsById: ReadonlyMap<string, Pick<Team, "name">>;
 }
 
 const numberCell = "px-2 py-3 text-right tabular-nums";
@@ -13,7 +14,7 @@ export function StandingsTable({ rows, teamsById }: StandingsTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
-        <caption className="sr-only">League table, sorted by points, goal difference, then goals scored</caption>
+        <caption className="sr-only">League table in position order</caption>
         <thead>
           <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-muted">
             <th scope="col" className="w-8 py-2 pr-2 text-right font-medium">#</th>

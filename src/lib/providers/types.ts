@@ -29,7 +29,17 @@ export interface FootballDataProvider {
   getStandings(competition: CompetitionKey, season: Season): Promise<StandingsResult>;
 }
 
+/** Display names, shared by every provider and by the database reader. */
+export const COMPETITION_NAMES: Record<CompetitionKey, string> = {
+  "premier-league": "Premier League",
+};
+
 /** 2024 → "2024/25" */
 export function formatSeason(season: Season): string {
   return `${season}/${String((season + 1) % 100).padStart(2, "0")}`;
+}
+
+/** ("premier-league", 2024, "API-Football") → "Premier League 2024/25 · API-Football" */
+export function sourceLabel(competition: CompetitionKey, season: Season, origin: string): string {
+  return `${COMPETITION_NAMES[competition]} ${formatSeason(season)} · ${origin}`;
 }

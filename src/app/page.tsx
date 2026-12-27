@@ -1,9 +1,10 @@
+import { LeagueStats } from "@/components/LeagueStats";
+import { OverviewHeading } from "@/components/OverviewHeading";
 import { ResultsStrip } from "@/components/ResultsStrip";
 import { SampleDataNotice } from "@/components/SampleDataNotice";
 import { ScorersPer90 } from "@/components/ScorersPer90";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StandingsTable } from "@/components/StandingsTable";
-import { StatBlock } from "@/components/StatBlock";
 import {
   sampleLatestResults,
   samplePlayers,
@@ -13,47 +14,70 @@ import {
   sampleTeams,
 } from "@/data/sample/league";
 import { buildStandings, rankScorersPer90, summariseLeague } from "@/lib/analytics/standings";
+import { getLeagueTable } from "@/lib/db/server";
+import { COMPETITION_NAMES, formatSeason, type CompetitionKey, type StandingsResult } from "@/lib/providers/types";
 
+const COMPETITION: CompetitionKey = "premier-league";
+const SEASON = 2024;
 const MIN_MINUTES_FOR_RATES = 450; // five full matches
 
-// The page only arranges things: data comes from src/data, maths from src/lib.
-export default function OverviewPage() {
+// The page only arranges things: data comes from src/lib/db or src/data, maths from src/lib/analytics.
+export default async function OverviewPage() {
+  const table = await getLeagueTable(COMPETITION, SEASON);
+
+  return (
+    <>
+      <SiteHeader />
+      {table.ok ? <LiveOverview standings={table.standings} /> : <SampleOverview />}
+    </>
+  );
+}
+
+/** Real data from our database. Only things we actually have real data for are shown. */
+function LiveOverview({ standings }: { standings: StandingsResult }) {
+  const teamsById = new Map(standings.teams.map((team) => [team.id, team]));
+  const matchweek = Math.max(...standings.rows.map((row) => row.played));
+
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
+      <OverviewHeading
+        title={`${COMPETITION_NAMES[COMPETITION]} ${formatSeason(SEASON)}`}
+        progress={`After matchweek ${matchweek}`}
+        updatedAt={standings.source.updatedAt}
+        attribution="API-Football"
+      />
+      {/* StandingsRow includes every TeamRecord field, so the same summary maths works on real rows. */}
+      <LeagueStats summary={summariseLeague(standings.rows)} />
+
+      <section aria-labelledby="table-heading" className="mt-12">
+        <h2 id="table-heading" className="mb-4 font-display text-2xl font-semibold uppercase tracking-wide">
+          League table
+        </h2>
+        <StandingsTable rows={standings.rows} teamsById={teamsById} />
+      </section>
+    </main>
+  );
+}
+
+/** The fictional sample league: shown when the database is unavailable or not synced yet. */
+function SampleOverview() {
   const teamsById = new Map(sampleTeams.map((team) => [team.id, team]));
   const standings = buildStandings(sampleRecords);
-  const summary = summariseLeague(sampleRecords);
   const scorers = rankScorersPer90(samplePlayers, MIN_MINUTES_FOR_RATES);
   const excluded = samplePlayers.filter((p) => p.minutesPlayed < MIN_MINUTES_FOR_RATES && p.goals > 0);
 
   return (
     <>
-      <SiteHeader />
       <SampleDataNotice source={sampleSource} />
       <ResultsStrip round={sampleRound} results={sampleLatestResults} teamsById={teamsById} />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
-        <h1 className="font-display text-5xl font-bold uppercase tracking-tight sm:text-6xl">
-          {sampleSource.label.replace(" (fictional)", "")}
-        </h1>
-        <p className="mt-2 text-muted">
-          After round {sampleRound} · updated{" "}
-          <time dateTime={sampleSource.updatedAt}>
-            {new Date(sampleSource.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
-          </time>
-        </p>
-
-        <dl className="mt-8 flex flex-wrap gap-x-8 border-y border-line">
-          <StatBlock label="Matches played" value={String(summary.matchesPlayed)} />
-          <StatBlock label="Goals" value={String(summary.totalGoals)} />
-          <StatBlock
-            label="Goals per match"
-            value={summary.goalsPerMatch === null ? "–" : summary.goalsPerMatch.toFixed(2)}
-          />
-          <StatBlock
-            label="Draws"
-            value={summary.drawRate === null ? "–" : `${Math.round(summary.drawRate * 100)}%`}
-            detail="of matches"
-          />
-        </dl>
+        <OverviewHeading
+          title={sampleSource.label.replace(" (fictional)", "")}
+          progress={`After round ${sampleRound}`}
+          updatedAt={sampleSource.updatedAt}
+        />
+        <LeagueStats summary={summariseLeague(sampleRecords)} />
 
         <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section aria-labelledby="table-heading">
