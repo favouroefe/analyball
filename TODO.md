@@ -41,7 +41,9 @@
 ### Exact next steps (Phase 4)
 1. ~~Dashboard reads from Supabase~~ done: `getLeagueTable` (cached hourly) → live view; falls back to the labelled sample league if the DB is unconfigured, empty or failing (tested with a broken URL). The user wrote their first SQL join in the SQL Editor. 53 tests, build OK.
    **Next:** push `feature/database` and open PR #4. Before any public deploy: read the API-Football Terms (the live page now shows real API data).
-2. Later syncs (players, fixtures) must be resumable across days and paced (≤ 10/min) because of the 100/day quota; add a sync-log table then.
+   Merged as PR #4 (`e353e2c`).
+2. ~~Sync log~~ done on branch `feature/sync-log` (2026-12-28): migration 2 (`sync_runs`, private: RLS on, no policies) has been run in the SQL Editor; `withRequestCounter` wraps the API client (counts failed calls too, remembers the quota header); `sync:standings` logs every run, including failures; `db:status` checks `sync_runs` is private and shows the last run. All checks pass, 56 tests.
+3. **Next:** players + season stats sync. It must be paced (≤ 10/min), resumable across days (100/day quota) and logged in `sync_runs` (add the job name to its `check`). Start by asking the user how to make a sync stoppable and restartable without losing progress or repeating work.
 
 ### Decisions made
 - Use the existing repo; do not create a new one or rename anything.

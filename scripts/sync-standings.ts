@@ -1,4 +1,4 @@
-// Sync Premier League standings: API-Football → Supabase.
+// Sync Premier League standings: API-Football → Supabase, logged in sync_runs.
 // Run with:  npm run sync:standings
 //
 // Uses 1 API-Football request. Safe to re-run (upserts). Writes with the SECRET key,
@@ -8,9 +8,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { createApiFootballClient } from "../src/lib/providers/apiFootball/client.ts";
 import { createApiFootballProvider } from "../src/lib/providers/apiFootball/provider.ts";
+import { withRequestCounter } from "../src/lib/providers/apiFootball/requestCounter.ts";
 import { ProviderError } from "../src/lib/providers/errors.ts";
 import type { CompetitionKey, Season } from "../src/lib/providers/types.ts";
 import { saveStandings } from "../src/lib/db/saveStandings.ts";
+import { finishRun, startRun } from "../src/lib/db/syncRuns.ts";
 
 const COMPETITION: CompetitionKey = "premier-league";
 const SEASON: Season = 2024;
@@ -24,17 +26,34 @@ if (!url || !secretKey) {
 
 // A script has no user session to remember, so turn session storage off.
 const db = createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
-const provider = createApiFootballProvider(createApiFootballClient({ apiKey: process.env.FOOTBALL_API_KEY }));
+const counted = withRequestCounter(createApiFootballClient({ apiKey: process.env.FOOTBALL_API_KEY }));
+const provider = createApiFootballProvider(counted.client);
 
+function usage() {
+  return { requestsUsed: counted.requestsUsed(), quotaRemaining: counted.lastQuota()?.dailyRemaining ?? null };
+}
+
+const runId = await startRun(db, "standings", COMPETITION, SEASON);
 try {
   console.log(`Fetching ${COMPETITION} ${SEASON} from ${provider.id} (1 request)…`);
   const result = await provider.getStandings(COMPETITION, SEASON);
   console.log(`✓ Fetched and validated ${result.rows.length} rows`);
 
   const saved = await saveStandings(db, COMPETITION, SEASON, result);
-  console.log(`✓ Saved ${saved.teams} teams and ${saved.rows} standings rows (updated_at ${result.source.updatedAt})`);
+  await finishRun(db, runId, { ...usage(), rowsSaved: saved.rows });
+  console.log(`✓ Saved ${saved.teams} teams and ${saved.rows} standings rows`);
+  console.log(`  Logged as sync run #${runId}: ${usage().requestsUsed} request(s), ${usage().quotaRemaining ?? "?"} left today`);
 } catch (error) {
-  if (error instanceof ProviderError) console.error(`✗ Provider error (${error.kind}): ${error.message}`);
-  else console.error(`✗ ${error instanceof Error ? error.message : "Unknown error"}`);
+  const message =
+    error instanceof ProviderError
+      ? `Provider error (${error.kind}): ${error.message}`
+      : error instanceof Error
+        ? error.message
+        : "Unknown error";
+  console.error(`✗ ${message}`);
+  // Log the failure too; if even that fails, say so but keep the original error visible.
+  await finishRun(db, runId, { ...usage(), error: message }).catch((logError: unknown) =>
+    console.error(`✗ Could not record the failure in sync_runs: ${logError instanceof Error ? logError.message : logError}`),
+  );
   process.exit(1);
 }

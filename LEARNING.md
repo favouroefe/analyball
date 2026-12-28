@@ -27,7 +27,7 @@ _Last updated: 2026-12-23_
 
 **Introduced, not yet practised (Phase 3):** REST calls in code, async/await, HTTP status vs API-level errors, runtime validation of external JSON, dependency injection for testing, the adapter/mapper pattern, caching to save quota.
 
-**Introduced, not yet practised (Phase 4):** reading SQL `create table`, primary/composite/foreign keys, check constraints, generated columns, normalisation, upserts, privileges + Row Level Security, least privilege. Made two good schema decisions independently (calculate goal difference; spotted that other columns are derivable too). Wrote first SQL queries with scaffolding (select/where/order by/join); next time try one from a blank editor.
+**Introduced, not yet practised (Phase 4):** reading SQL `create table`, primary/composite/foreign keys, check constraints, generated columns, normalisation, upserts, privileges + Row Level Security, least privilege. Made two good schema decisions independently (calculate goal difference; spotted that other columns are derivable too). Wrote first SQL queries with scaffolding (select/where/order by/join); next time try one from a blank editor. Sync log added (multi-column checks, indexes, private tables, wrapping a client to count requests).
 
 **Not yet covered:** aggregate SQL (`count`, `avg`, `group by`), the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
@@ -139,6 +139,13 @@ _Last updated: 2026-12-23_
 - **Return failures, don't throw them,** when a boundary would lose the error (here: `use cache`). `{ ok: false, reason }` lets the page choose the sample fallback on purpose.
 - **Fallbacks need testing too:** we built once with a broken database URL to prove the page shows the labelled sample league instead of crashing.
 - **Ids are labels, not meaning:** `team_id` happened to equal `position` only because teams were first saved in table order.
+
+### Logging background jobs (Level 1)
+- A sync runs with nobody watching, so it writes its own record: a `sync_runs` row is inserted as `running` **before** the work, then marked `succeeded` or `failed`. A row stuck on `running` means the process was killed mid-way.
+- **Constraints across columns:** `check ((status = 'running') = (finished_at is null))` compares two true/false values. "Running" and "no finish time" must always go together, so a finished run without a finish time (or a running one with one) can't be saved.
+- **Private by default:** RLS on with no policies means the publishable key sees nothing. Operational data isn't for visitors.
+- **Index:** like a book's index. `started_at desc` lets Postgres find the newest runs without scanning every row.
+- **Wrapping a dependency:** `withRequestCounter` wraps the API client and counts calls without changing the provider. It counts *before* each call, so failed requests (which still cost quota) are counted.
 
 ## Independent practice log
 | Date | Task | Outcome |
