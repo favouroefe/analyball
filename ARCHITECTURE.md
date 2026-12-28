@@ -57,7 +57,9 @@ Supabase project (free plan), one per developer account; both computers use the 
 
 **Read path (pages):** `src/lib/db/server.ts` (server-only) creates `readDb` with the **publishable** key and exports `getLeagueTable(competition, season)`, a `"use cache"` function with `cacheLife("hours")` (revalidate 1 h, expire 1 day; the build shows this per route). It returns `{ ok: true, standings }` or `{ ok: false, reason }` instead of throwing, because errors thrown inside `use cache` lose their message in production. `loadStandings.ts` runs the query (`teams(name)` = the join) and `fromStandingsSelect` validates the rows into a `StandingsResult`, the same shape the provider returns. The dashboard shows the live view (real table + stats derived from it, attributed to API-Football) or, on any failure or before the first sync, the fictional sample league with its notice. Real and sample data never share a page.
 
-**Later (draft):** players, matches, player_match_stats, team_match_stats, a sync log (runs, status, requests used). Real data and sample data kept clearly separate.
+**Sync log:** `sync_runs` (migration 2) records every sync: job, competition, season, `status` (running → succeeded/failed), start/finish times, `requests_used`, `quota_remaining`, `rows_saved`, and a short `error`. Check constraints tie `status` to `finished_at` and `error`. It is private: privileges revoked from `anon`/`authenticated` and RLS on with no policies, so only the secret key can use it. Scripts wrap the API client with `withRequestCounter` (`apiFootball/requestCounter.ts`), which counts every call, failed ones included, and remembers the last quota header. `src/lib/db/syncRuns.ts` provides `startRun`/`finishRun`. A row left `running` means the process died mid-sync.
+
+**Later (draft):** players, matches, player_match_stats, team_match_stats. Real data and sample data kept clearly separate.
 
 ## Open decisions
 

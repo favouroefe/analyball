@@ -91,4 +91,40 @@ console.log(
     : `✗ SECURITY: publishable key was NOT refused (status ${writeStatus}). Check RLS before going further.`,
 );
 
-process.exit(tablesOk && publicReadOk && writeBlocked ? 0 : 1);
+if (!tablesOk || !publicReadOk || !writeBlocked) process.exit(1);
+
+// ── Sync log (after migration 2) ─────────────────────────────────────────────
+console.log("");
+const runsPath = "/rest/v1/sync_runs?select=job,status,started_at,requests_used,quota_remaining&order=started_at.desc&limit=1";
+let lastRun: unknown;
+let runsStatus: number | string;
+try {
+  const res = await fetch(`${url}${runsPath}`, { headers: { apikey: secret } });
+  runsStatus = res.status;
+  if (res.ok) lastRun = ((await res.json()) as unknown[])[0];
+} catch (error) {
+  runsStatus = `network error (${error instanceof Error ? error.message : "unknown"})`;
+}
+if (runsStatus === 404) {
+  console.log("… sync_runs not created yet: run migration 2 in the SQL Editor, then re-run this.");
+  process.exit(0);
+}
+const runsOk = report("sync_runs exists (secret key can read it)", runsStatus);
+
+// Private table: the publishable key must not be able to read it.
+const runsPublic = await statusWith(url, "/rest/v1/sync_runs?select=id&limit=1", publishable);
+const runsPrivate = runsPublic === 401 || runsPublic === 403;
+console.log(
+  runsPrivate
+    ? "✓ Publishable key cannot read sync_runs (private, as it should be)"
+    : `✗ SECURITY: publishable key could read sync_runs (status ${runsPublic}).`,
+);
+
+if (lastRun && typeof lastRun === "object") {
+  const r = lastRun as Record<string, unknown>;
+  console.log(`  Last sync: ${r.job} ${r.status} at ${r.started_at}, ${r.requests_used} request(s), ${r.quota_remaining ?? "?"} left`);
+} else if (runsOk) {
+  console.log("  No sync runs logged yet (npm run sync:standings)");
+}
+
+process.exit(runsOk && runsPrivate ? 0 : 1);
