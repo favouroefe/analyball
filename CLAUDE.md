@@ -50,7 +50,8 @@ Versions: Next.js 16.5, React 19.3, Tailwind 4 (no tailwind.config; configured v
 - Session end: review diff with the user, run tests, propose commit messages, commit/push **only with explicit approval**.
 - Keep `main` stable; use feature branches (`feature/player-profiles` etc.) and PRs when appropriate.
 - NEVER without explicit permission: push, delete branches/files, change visibility, force-push, rewrite history, discard changes, `reset --hard`, `clean -fd`.
-- Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- PR descriptions: no "Generated with Claude Code" line (user decision, 2026-12-28).
 
 ## Security (critical — the repo is public)
 - Real secrets live only in `.env.local` (git-ignored, one per computer, NOT synced by GitHub). `.env.example` (placeholders only) is committed.
