@@ -40,6 +40,17 @@ describe("createApiFootballClient.get", () => {
     expect(result.quota).toEqual({ dailyLimit: 100, dailyRemaining: 97 });
   });
 
+  it("returns paging when the response has it, and null when it's missing or malformed", async () => {
+    const paged = createApiFootballClient({ apiKey: "k", fetchFn: fakeFetch({ ...ok([]), paging: { current: 3, total: 57 } }) });
+    expect((await paged.get("/players")).paging).toEqual({ current: 3, total: 57 });
+
+    const unpaged = createApiFootballClient({ apiKey: "k", fetchFn: fakeFetch(ok([])) });
+    expect((await unpaged.get("/players")).paging).toBeNull();
+
+    const broken = createApiFootballClient({ apiKey: "k", fetchFn: fakeFetch({ ...ok([]), paging: { current: "3" } }) });
+    expect((await broken.get("/players")).paging).toBeNull();
+  });
+
   it("treats HTTP 200 with an errors object as a failure (API-Football's quirk)", async () => {
     const fetchFn = fakeFetch({ errors: { token: "Error/Missing application key." }, response: [] });
     const client = createApiFootballClient({ apiKey: "wrong", fetchFn });

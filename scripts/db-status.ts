@@ -95,7 +95,7 @@ if (!tablesOk || !publicReadOk || !writeBlocked) process.exit(1);
 
 // ── Sync log (after migration 2) ─────────────────────────────────────────────
 console.log("");
-const runsPath = "/rest/v1/sync_runs?select=job,status,started_at,requests_used,quota_remaining&order=started_at.desc&limit=1";
+const runsPath = "/rest/v1/sync_runs?select=job,status,started_at,requests_used,quota_remaining,progress_done,progress_total,notes&order=started_at.desc&limit=1";
 let lastRun: unknown;
 let runsStatus: number | string;
 try {
@@ -122,9 +122,55 @@ console.log(
 
 if (lastRun && typeof lastRun === "object") {
   const r = lastRun as Record<string, unknown>;
-  console.log(`  Last sync: ${r.job} ${r.status} at ${r.started_at}, ${r.requests_used} request(s), ${r.quota_remaining ?? "?"} left`);
+  const progress = typeof r.progress_total === "number" ? `, ${r.progress_done ?? 0}/${r.progress_total} done` : "";
+  console.log(`  Last sync: ${r.job} ${r.status} at ${r.started_at}${progress}, ${r.requests_used} request(s), ${r.quota_remaining ?? "?"} left`);
+  if (typeof r.notes === "string") for (const note of r.notes.split("\n")) console.log(`    ! ${note}`);
 } else if (runsOk) {
   console.log("  No sync runs logged yet (npm run sync:standings)");
 }
 
-process.exit(runsOk && runsPrivate ? 0 : 1);
+if (!runsOk || !runsPrivate) process.exit(1);
+
+// ── Players (after migration 3) ──────────────────────────────────────────────
+console.log("");
+
+/** Row count from PostgREST's Content-Range header ("0-0/1234"), or the HTTP status if it failed. */
+async function countRows(table: string, key: string): Promise<number | string> {
+  try {
+    const res = await fetch(`${url}/rest/v1/${table}?select=*&limit=1`, {
+      headers: { apikey: key, Prefer: "count=exact" },
+    });
+    if (!res.ok) return res.status;
+    const total = Number(res.headers.get("content-range")?.split("/")[1]);
+    return Number.isInteger(total) ? total : "no count";
+  } catch {
+    return "network error";
+  }
+}
+
+const playerCount = await countRows("players", secret);
+if (playerCount === 404) {
+  console.log("… players not created yet: run migration 3 in the SQL Editor, then re-run this.");
+  process.exit(0);
+}
+const statsCount = await countRows("player_season_stats", publishable);
+const playersOk = typeof playerCount === "number" && typeof statsCount === "number";
+console.log(
+  playersOk
+    ? `✓ Player tables exist and are public to read: ${playerCount} players, ${statsCount} season-stats rows`
+    : `✗ Player tables: players ${playerCount}, player_season_stats ${statsCount}`,
+);
+
+const playerWrite = await statusWith(url, "/rest/v1/players", publishable, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+  body: "{}",
+});
+const playerWriteBlocked = playerWrite === 401 || playerWrite === 403;
+console.log(
+  playerWriteBlocked
+    ? "✓ Publishable key cannot write players (refused, as it should be)"
+    : `✗ SECURITY: publishable key was NOT refused on players (status ${playerWrite}).`,
+);
+
+process.exit(playersOk && playerWriteBlocked ? 0 : 1);

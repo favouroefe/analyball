@@ -29,11 +29,15 @@ export interface StandingInsert {
   updated_at: string;
 }
 
-/** The provider's team id is a string like "42"; the database stores it as an integer. */
-export function toProviderTeamId(id: string): number {
+/** Provider ids are strings like "42"; the database stores them as integers. `kind` names it in errors. */
+export function toProviderId(id: string, kind: string): number {
   const n = Number(id);
-  if (!Number.isInteger(n) || n <= 0) throw new Error(`Team id "${id}" is not a positive whole number`);
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`${kind} id "${id}" is not a positive whole number`);
   return n;
+}
+
+export function toProviderTeamId(id: string): number {
+  return toProviderId(id, "Team");
 }
 
 export function toTeamInserts(teams: StandingsTeam[]): TeamInsert[] {
