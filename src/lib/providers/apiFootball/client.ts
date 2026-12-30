@@ -27,9 +27,17 @@ export interface Quota {
   dailyRemaining: number | null;
 }
 
+/** Which page of a paged response this is; /players, for example, returns 20 players per page. */
+export interface Paging {
+  current: number;
+  total: number;
+}
+
 export interface ApiFootballResult<T> {
   data: T;
   quota: Quota;
+  /** Null when the response has no valid `paging` block. */
+  paging: Paging | null;
 }
 
 /** Our own summary of the account. Personal details (name, email) are deliberately dropped. */
@@ -57,6 +65,13 @@ function listErrors(errors: unknown): string[] {
   if (Array.isArray(errors)) return errors.map(String);
   if (isRecord(errors)) return Object.entries(errors).map(([field, msg]) => `${field}: ${String(msg)}`);
   return [];
+}
+
+function readPaging(value: unknown): Paging | null {
+  if (!isRecord(value)) return null;
+  const { current, total } = value;
+  if (!Number.isInteger(current) || !Number.isInteger(total)) return null;
+  return { current: current as number, total: total as number };
 }
 
 function readNumberHeader(headers: Headers, name: string): number | null {
@@ -116,12 +131,13 @@ export function createApiFootballClient({
         dailyLimit: readNumberHeader(res.headers, "x-ratelimit-requests-limit"),
         dailyRemaining: readNumberHeader(res.headers, "x-ratelimit-requests-remaining"),
       },
+      paging: readPaging(body.paging),
     };
   }
 
   /** Account plan and today's usage, from the /status endpoint. */
   async function getStatus(): Promise<ApiFootballResult<AccountStatus>> {
-    const { data, quota } = await get("/status");
+    const { data, quota, paging } = await get("/status");
 
     const subscription = isRecord(data) ? data.subscription : undefined;
     const requests = isRecord(data) ? data.requests : undefined;
@@ -144,6 +160,7 @@ export function createApiFootballClient({
         dailyLimit: requests.limit_day,
       },
       quota,
+      paging,
     };
   }
 

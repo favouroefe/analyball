@@ -1,7 +1,11 @@
 # TODO.md
 
 ## Session handoff (read this first)
-**Last updated:** 2026-12-23, end of Phase 1 (machine 1; clone at `C:\Users\Fourt\Documents\analyball`).
+**Last updated:** 2026-12-30, Phase 4 match backfill in progress (machine 1; clone at `C:\Users\Fourt\Documents\analyball`).
+
+> **⏰ DAILY until the backfill is done: run `npm run sync:matches` once a day** (any time after midnight UTC, when the 100-request quota resets). Each run does ~90 matches in ~11 minutes, then stops on its own. It resumes where the last run stopped, so a missed day only delays it.
+> Progress: **98 / 380 matches** after 2026-12-30 (run #8). About 4 more daily runs.
+> **At every session start, remind the user to do this** and ask for the output, until a run ends with "✓ All matches done." Then delete this box.
 
 ### State
 - **Phase 1 COMPLETE.** PR #1 (`feature/nextjs-scaffold`) merged into `main` as `b1e862f`. Local `main` == `origin/main`. Branch `feature/nextjs-scaffold` still exists locally and on GitHub (safe to delete; user's choice).
@@ -43,7 +47,19 @@
    **Next:** push `feature/database` and open PR #4. Before any public deploy: read the API-Football Terms (the live page now shows real API data).
    Merged as PR #4 (`e353e2c`).
 2. ~~Sync log~~ done on branch `feature/sync-log` (2026-12-28): migration 2 (`sync_runs`, private: RLS on, no policies) has been run in the SQL Editor; `withRequestCounter` wraps the API client (counts failed calls too, remembers the quota header); `sync:standings` logs every run, including failures; `db:status` checks `sync_runs` is private and shows the last run. All checks pass, 56 tests.
-3. **Next:** players + season stats sync. It must be paced (≤ 10/min), resumable across days (100/day quota) and logged in `sync_runs` (add the job name to its `check`). Start by asking the user how to make a sync stoppable and restartable without losing progress or repeating work.
+3. ~~Players + season stats sync~~ done on branch `feature/player-sync` (2026-12-29), but its data turned out unreliable (see State below), so it was superseded by per-match stats.
+4. ~~Matches + per-match player stats~~ built on `feature/player-sync` (2026-12-29/30): migrations 3–6 run; `sync:fixtures` saved all 380 matches; `sync:matches` has done 98/380 and reconciles with the real scores. 104 tests. **Uncommitted** until the user approves a commit.
+5. **Next:**
+   - Commit `feature/player-sync` (with approval), push, open PR #7 (no "Generated with" line).
+   - User exercise (pending): season-totals query (`count`, `sum`, `group by`, counting only `started = true`). Later turn it into a view in a new migration.
+   - Keep running the daily match sync (box at the top). When it reaches 380/380, rerun the reconciliation check (team minutes ≈ 990+/match, players' goals ≤ score, gaps = own goals).
+   - Then Phase 5 (player profiles) reads totals from the view.
+
+### State (2026-12-30): players and matches on branch `feature/player-sync`
+- **Season stats (migration 3, `sync:players`, team by team):** the free plan refuses `/players` page > 3, so the 57-page league query was impossible and the sync went team by team (≤ 3 pages each). Six clubs have 4–5 pages, so their later players are missing. The per-team responses also copied some players' seasons to a second club. Reconciling against the standings showed minutes from 77% (Man United) to 111% (Newcastle) of the real total. **`player_season_stats` holds this approximate data. Not used by any page. Ask the user before dropping the table or its rows.**
+- **Per-match stats (migration 6):** `matches` (380 rows, all finished) and `player_match_stats` (one row per player who played, key `(match_id, player_id)`). Reconciliation on the first 98 matches: 190/196 team sides' player goals equal the score exactly, 6 are lower (own goals), none higher; minutes per side 928–1,026 (median 995).
+- Sync log: migrations 4–5 added the `stopped` status, `progress_done`/`progress_total` (units, e.g. teams or matches) and `notes`. Run #6 stayed `running` because the process was killed after 4 matches; harmless (resume reads progress), but a later cleanup could mark old `running` rows as `stopped`.
+- Quota header `x-ratelimit-requests-remaining` jumps around (non-monotonic); the reserve check can stop at 9 instead of 10. Harmless.
 
 ### Decisions made
 - Use the existing repo; do not create a new one or rename anything.
@@ -55,9 +71,14 @@
 - Analytics/rating maths lives in `src/lib/analytics/` as pure functions, never in components.
 - Phase 3: API-Football free plan, Premier League, season 2024/25 (user decision 2026-12-25).
 - Phase 2: dashboard leads with a league overview; visual direction "matchday broadcast" (dark, one floodlight-yellow accent). Sample data is a fictional league, never real clubs with invented stats. Goals-per-90 ranking requires 450+ minutes.
+- Phase 4 syncs (user decisions, 2026-12-29): mark progress only **after** saving ("at least once" + idempotent upserts); sync team by team when the page limit blocked the league query; then **per-match stats** instead of season stats, because season totals didn't reconcile. No result column on `matches` (derived from goals); season totals are **calculated** (a view), never stored.
+- No self-references in replies, PR descriptions, commit bodies or docs unless teaching (user preference, 2026-12-29). The Co-Authored-By trailer stays (CLAUDE.md rule).
 
 ### Open questions / bugs
 - No bugs. (Competition question resolved: Premier League 2024.)
+- What to do with `player_season_stats` once match data is complete (drop it, or keep for comparison)? User's call.
+- Before a live season: `resumeFrom` restarts when the total changes, and the match total grows as matches finish. Needs a different progress unit (e.g. "last synced kickoff") before syncing a current season.
+- Housekeeping: local merged branches `feature/database` and `feature/sync-log` can be deleted (ask first). `guards.ts` / `readers.ts` could move out of the `apiFootball` folder.
 - The README's original two lines were preserved and expanded.
 
 ## Milestones

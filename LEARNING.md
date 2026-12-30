@@ -8,7 +8,7 @@ This journal tracks the **knowledge I gain**, not every feature we build. The fu
 ---
 
 ## Learner profile (Claude: read this to calibrate explanation depth)
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-30_
 
 **Comfortable with (don't re-explain basics):**
 - Git vs GitHub, remotes/`origin`, commits, `status`/`log`/`add`/`commit`/`push`. Committed and pushed independently.
@@ -29,7 +29,9 @@ _Last updated: 2026-12-23_
 
 **Introduced, not yet practised (Phase 4):** reading SQL `create table`, primary/composite/foreign keys, check constraints, generated columns, normalisation, upserts, privileges + Row Level Security, least privilege. Made two good schema decisions independently (calculate goal difference; spotted that other columns are derivable too). Wrote first SQL queries with scaffolding (select/where/order by/join); next time try one from a blank editor. Sync log added (multi-column checks, indexes, private tables, wrapping a client to count requests).
 
-**Not yet covered:** aggregate SQL (`count`, `avg`, `group by`), the rating maths. Testing: introduced and practised once (wrote a per90 test).
+**Phase 4 syncs (2026-12-29/30):** makes sound data-design calls when given options: chose "save, then mark progress", team-by-team syncing, per-match stats over season stats, and spotted that a match result column is derivable. Missed once: thought `team_id` belonged in the `player_match_stats` key (it would *allow* a player to play for both teams). Reinforce: a key is the smallest set of columns that makes a row unique, and a key also **enforces** a rule. Ran migrations and multi-day syncs alone. Learned `npm run <script>` (tried running `sync:fixtures` directly).
+
+**Not yet covered:** aggregate SQL (`count`, `sum`, `group by`; exercise set 2026-12-30, pending), views, the rating maths. Testing: introduced and practised once (wrote a per90 test).
 
 **Habits to build:**
 - Name tests after the behaviour they check; use `toBeCloseTo` for division results.
@@ -147,6 +149,19 @@ _Last updated: 2026-12-23_
 - **Index:** like a book's index. `started_at desc` lets Postgres find the newest runs without scanning every row.
 - **Wrapping a dependency:** `withRequestCounter` wraps the API client and counts calls without changing the provider. It counts *before* each call, so failed requests (which still cost quota) are counted.
 
+### Resumable, quota-limited syncs (Level 1)
+- **The problem:** 380 requests, but only 100 a day and 10 a minute. The job must stop and continue over several days without losing or repeating work.
+- **Units in a fixed order:** progress is "N matches done", so match N must be the same match every run. Sort by something that never changes (kickoff, then the provider's id to break ties), never by something that changes (league position).
+- **Order of operations matters:** save the unit's rows *first*, then record "N done". If it crashes in between, the unit is fetched again. That's "at least once", made harmless by **idempotent upserts** (saving twice updates the same rows). The opposite order could skip a unit forever. Seen for real: run #6 was killed after 4 matches, and run #7 continued at match 5 with nothing lost.
+- **Pacing and a reserve:** wait ≥ 7 s between requests (under 10/min), and stop while 10 of the day's requests are left for other jobs.
+- **Don't fully trust what the API says about itself:** the "requests left" header jumps up and down, so it is used only as a rough guide.
+
+### Data quality and reconciliation (Level 1)
+- **Check new data against totals you already trust.** A team's minutes across a season must be about 38 × 990; players' goals in a match must equal the score (minus own goals, so never more).
+- The provider's season stats **failed** this (Man United at 77% of their minutes; players copied to a second club). Per-match stats **passed** (190/196 team sides exact; the 6 gaps are own goals). That's why we switched, and why the decision was based on evidence, not guesswork.
+- **Store, don't calculate, only what can't be derived.** Results come from goals; season totals will come from summing matches (a view), so they can never disagree with the matches.
+- **Validate meaning, not just type:** `passes.accuracy` is a number in both endpoints, but in season stats its meaning was unclear (excluded), while per match it's a count of completed passes (kept, with a check that it's ≤ passes).
+
 ## Independent practice log
 | Date | Task | Outcome |
 |---|---|---|
@@ -158,6 +173,10 @@ _Last updated: 2026-12-23_
 | 2026-12-26 | Schema decision: store or calculate goal difference? | Chose calculate ("it's just GF minus GA"), correct reasoning (one source of truth). Then noticed other columns are derivable too, which led to `played` becoming generated and the "points deductions" exception |
 | 2026-12-26 | Created the Supabase project, put keys in `.env.local`, ran the first migration in the SQL Editor | Done; all security checks passed |
 | 2026-12-26 | First SQL queries in the SQL Editor: `select`, `where`, `order by` (+ `desc`), then a `join` of standings → teams | Done. Started with "no clue" and worried about breaking things (learned `select` is read-only). Needed the join explained with the two tables side by side, then filled in the goal_difference column from the migration |
+| 2026-12-29 | Design: how should a sync resume after stopping? | First idea was storing the page in the browser's cache (a sync runs on the computer, not in a browser). Then chose "save first, then mark progress" correctly |
+| 2026-12-29 | Design: league query blocked at page 4; then season data didn't reconcile | Chose team by team, then per-match stats. Both good calls |
+| 2026-12-29 | Design: `matches` and `player_match_stats` tables | No result column (derivable): correct. Season totals calculated: correct. `team_id` in the key: incorrect, see learner profile |
+| 2026-12-29/30 | Ran migrations 3–6 and the syncs on my own, including a multi-day resumable sync | Done |
 
 ### Reading TypeScript errors (Level 1)
 - `file(line,col): error TS2551: Property 'goalFor' does not exist... Did you mean 'goalsFor'?` Read the location, the problem and the suggestion.
