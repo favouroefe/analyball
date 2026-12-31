@@ -8,6 +8,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cacheLife } from "next/cache";
 import { loadPlayerProfile, loadPlayerSeasons, type PlayerProfile, type PlayerSeasonRow } from "@/lib/db/loadPlayers";
+import { loadPlayerScores, type PlayerScores } from "@/lib/db/loadScores";
 import { loadStandings } from "@/lib/db/loadStandings";
 import type { CompetitionKey, Season, StandingsResult } from "@/lib/providers/types";
 
@@ -79,5 +80,20 @@ export async function getPlayerProfile(playerId: string, competition: Competitio
     return { ok: true, profile: await loadPlayerProfile(readDb, playerId, competition, season) };
   } catch (error) {
     return failure(`player ${playerId}`, error);
+  }
+}
+
+export type PlayerScoresResult = { ok: true; scores: PlayerScores } | { ok: false; reason: string };
+
+/** Ratings and impact for every player this season. Cached: scoring reads every match row. */
+export async function getPlayerScores(competition: CompetitionKey, season: Season): Promise<PlayerScoresResult> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!readDb) return { ok: false, reason: "Supabase is not configured in .env.local" };
+  try {
+    return { ok: true, scores: await loadPlayerScores(readDb, competition, season) };
+  } catch (error) {
+    return failure("player scores", error);
   }
 }

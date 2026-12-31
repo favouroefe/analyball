@@ -50,6 +50,7 @@
 3. ~~Players + season stats sync~~ done on branch `feature/player-sync` (2026-12-29), but its data turned out unreliable (see State below), so it was superseded by per-match stats.
 4. ~~Matches + per-match player stats~~ built on `feature/player-sync` (2026-12-29/30): migrations 3–6 run; `sync:fixtures` saved all 380 matches; `sync:matches` has done 98/380 and reconciles with the real scores. 104 tests. **Uncommitted** until the user approves a commit.
 5. ~~Phase 5 player profiles~~ built on `feature/player-profiles` (2026-12-31): migration 7 (`player_season_totals` view, `security_invoker`) has been run; `/players` (all player seasons) and `/players/[id]` (headline numbers, per-90 + accuracy rates, match log). Goals/assists null → 0 (provider quirk, verified by reconciliation). 117 tests, build OK.
+6. ~~Phase 6 rating~~ built on `feature/rating` (2026-12-31): `analytics/rating.ts` (position percentile rating, shrunk towards 50 by minutes), `analytics/impact.ts` (team points/GD with vs without the player, percentile, shrunk), `db/loadScores.ts`, `/rankings` page, scores on profiles and `/players`. Attacker passing weight lowered to 0.05 (strikers were punished for low pass volume). Scores are bunched (~66 max) until the backfill finishes; impact is noisy mid-season. 125 tests, build OK.
    **Plan agreed 2026-12-31 (user wants speed, MVP by Sun 2027-01-03):** Fri rating (explain maths briefly first), Sat team form + discovery/compare, Sun deploy to Vercel (user reads API-Football Terms first).
 6. **Older next steps:**
    - Commit `feature/player-sync` (with approval), push, open PR #7 (no "Generated with" line).
@@ -94,9 +95,9 @@
 - [x] Phase 1: first PR merged into main (PR #1)
 - [x] Phase 2: frontend foundation and dashboard (PR #2; more pages come with real data)
 - [x] Phase 3: API-Football integration (PR #3)
-- [ ] Phase 4: database (Supabase/PostgreSQL)
-- [ ] Phase 5: player profiles
-- [ ] Phase 6: rating algorithm
+- [x] Phase 4: database (Supabase/PostgreSQL)
+- [x] Phase 5: player profiles
+- [x] Phase 6: rating algorithm
 - [ ] Phase 7: team form
 - [ ] Phase 8: discovery and comparison
 - [ ] Phase 9: testing and deployment (Vercel)

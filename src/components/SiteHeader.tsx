@@ -6,7 +6,7 @@ const sections: { key: SectionKey; label: string; href: string | null }[] = [
   { key: "overview", label: "Overview", href: "/" },
   { key: "players", label: "Players", href: "/players" },
   { key: "teams", label: "Teams", href: null },
-  { key: "rankings", label: "Rankings", href: null },
+  { key: "rankings", label: "Rankings", href: "/rankings" },
 ];
 
 export function SiteHeader({ current }: { current?: SectionKey }) {

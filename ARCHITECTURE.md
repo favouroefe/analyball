@@ -74,6 +74,12 @@ Supabase project (free plan), one per developer account; both computers use the 
 
 **Later:** a season-totals view, team match stats if needed. Real data and sample data kept clearly separate.
 
+## Scores (Phase 6)
+Both are 0–100, computed on read from the season totals (nothing stored), in pure tested functions.
+- **Rating** (`analytics/rating.ts`): peers = same position with 450+ minutes. Each metric (per 90 or a success rate; rates need minimum attempts) becomes a percentile rank among peers; lower-is-better metrics are flipped. Category score = mean of its metric percentiles; rating = position-weighted mean of categories (weights in `POSITION_WEIGHTS`, renormalised over categories with data). Then shrunk towards 50: `(minutes × raw + 900 × 50) / (minutes + 900)`, so small samples can't top the table.
+- **Impact** (`analytics/impact.ts`): for the player's main club, team points and goal difference per match with them on the pitch vs without (weighted by share of 90 minutes; "without" is pulled towards the team average). Both differences become percentiles across all positions, averaged, then shrunk the same way.
+- `db/loadScores.ts` loads totals, finished synced matches and appearances; `server.ts` caches `getPlayerScores` for an hour. Shown on `/rankings`, `/players` and profiles.
+
 ## Open decisions
 
 ## Decided

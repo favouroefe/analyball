@@ -1,18 +1,20 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PlayerMatchLog } from "@/components/PlayerMatchLog";
+import { RatingBreakdown } from "@/components/RatingBreakdown";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StatBlock } from "@/components/StatBlock";
 import { playerRates } from "@/lib/analytics/playerRates";
+import { MIN_MINUTES } from "@/lib/analytics/rating";
 import { combineTotals } from "@/lib/db/playerSeasonRows";
-import { getPlayerProfile } from "@/lib/db/server";
+import { getPlayerProfile, getPlayerScores } from "@/lib/db/server";
 import { ageOn, formatDate, formatNumber, formatPercent } from "@/lib/format";
 import { COMPETITION_NAMES, formatSeason, type CompetitionKey } from "@/lib/providers/types";
 
 const COMPETITION: CompetitionKey = "premier-league";
 const SEASON = 2024;
 const SEASON_START = "2024-08-01T00:00:00Z";
-const MIN_MINUTES_FOR_RATES = 450;
+const MIN_MINUTES_FOR_RATES = MIN_MINUTES;
 
 export default function PlayerPage({ params }: PageProps<"/players/[id]">) {
   return (
@@ -32,7 +34,7 @@ export default function PlayerPage({ params }: PageProps<"/players/[id]">) {
 
 async function PlayerProfileView({ id }: { id: string }) {
   if (!/^[1-9]\d{0,9}$/.test(id)) notFound(); // ids are positive whole numbers
-  const result = await getPlayerProfile(id, COMPETITION, SEASON);
+  const [result, scores] = await Promise.all([getPlayerProfile(id, COMPETITION, SEASON), getPlayerScores(COMPETITION, SEASON)]);
   if (!result.ok) {
     return <p className="max-w-prose text-muted">This player&apos;s statistics aren&apos;t available right now. The database couldn&apos;t be reached.</p>;
   }
@@ -71,6 +73,17 @@ async function PlayerProfileView({ id }: { id: string }) {
             <StatBlock label="Goals" value={formatNumber(total.stats.goals)} />
             <StatBlock label="Assists" value={formatNumber(total.stats.assists)} />
           </dl>
+
+          <section aria-labelledby="scores-heading" className="mt-12">
+            <h2 id="scores-heading" className="font-display text-2xl font-semibold uppercase tracking-wide">
+              Analyball scores
+            </h2>
+            {scores.ok ? (
+              <RatingBreakdown rating={scores.scores.ratings[player.id]} impact={scores.scores.impacts[player.id]} minMinutes={MIN_MINUTES} />
+            ) : (
+              <p className="mt-4 text-muted">Scores aren&apos;t available right now.</p>
+            )}
+          </section>
 
           <section aria-labelledby="rates-heading" className="mt-12">
             <h2 id="rates-heading" className="font-display text-2xl font-semibold uppercase tracking-wide">

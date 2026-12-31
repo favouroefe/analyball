@@ -30,7 +30,7 @@ export interface PlayerProfile {
 type Page = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
 
 /** Supabase returns at most 1,000 rows per request, so read in pages until a short one. */
-async function selectAll(what: string, page: (from: number, to: number) => Page): Promise<unknown[]> {
+export async function selectAll(what: string, page: (from: number, to: number) => Page): Promise<unknown[]> {
   const size = 1000;
   const rows: unknown[] = [];
   for (let from = 0; ; from += size) {

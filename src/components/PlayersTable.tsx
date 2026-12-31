@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { PlayerImpact } from "@/lib/analytics/impact";
 import { per90OrNull } from "@/lib/analytics/playerRates";
+import type { PlayerRating } from "@/lib/analytics/rating";
 import type { PlayerSeasonRow } from "@/lib/db/loadPlayers";
 import { formatNumber } from "@/lib/format";
 
@@ -7,17 +9,19 @@ interface PlayersTableProps {
   rows: PlayerSeasonRow[];
   /** Per-90 rates are shown only from this many minutes; fewer minutes make them noise. */
   minMinutesForRates: number;
+  ratings: Record<string, PlayerRating>;
+  impacts: Record<string, PlayerImpact>;
 }
 
 const numberCell = "px-2 py-3 text-right tabular-nums";
 const wideOnly = "hidden sm:table-cell";
 const SHORT_POSITION = { Goalkeeper: "GK", Defender: "DF", Midfielder: "MF", Attacker: "FW" } as const;
 
-export function PlayersTable({ rows, minMinutesForRates }: PlayersTableProps) {
+export function PlayersTable({ rows, minMinutesForRates, ratings, impacts }: PlayersTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
-        <caption className="sr-only">Players by goals, then minutes</caption>
+        <caption className="sr-only">Players with their Analyball rating and impact</caption>
         <thead>
           <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-muted">
             <th scope="col" className="px-2 py-2 font-medium">Player</th>
@@ -28,6 +32,8 @@ export function PlayersTable({ rows, minMinutesForRates }: PlayersTableProps) {
             <th scope="col" className={`${numberCell} py-2 font-medium text-chalk`}><abbr title="Goals" className="no-underline">G</abbr></th>
             <th scope="col" className={`${numberCell} py-2 font-medium`}><abbr title="Assists" className="no-underline">A</abbr></th>
             <th scope="col" className={`${numberCell} ${wideOnly} py-2 font-medium`}><abbr title={`Goals + assists per 90 minutes (${minMinutesForRates}+ minutes)`} className="no-underline">G+A/90</abbr></th>
+            <th scope="col" className={`${numberCell} py-2 font-medium text-chalk`}><abbr title="Analyball rating, 0–100, against the same position" className="no-underline">Rating</abbr></th>
+            <th scope="col" className={`${numberCell} ${wideOnly} py-2 font-medium`}><abbr title="Team results with them on the pitch, 0–100" className="no-underline">Impact</abbr></th>
           </tr>
         </thead>
         <tbody>
@@ -49,6 +55,8 @@ export function PlayersTable({ rows, minMinutesForRates }: PlayersTableProps) {
                 <td className={`${numberCell} font-display text-base font-bold`}>{formatNumber(goals)}</td>
                 <td className={numberCell}>{formatNumber(assists)}</td>
                 <td className={`${numberCell} ${wideOnly} text-muted`}>{formatNumber(rate, 2)}</td>
+                <td className={`${numberCell} font-display text-base font-bold text-floodlight`}>{formatNumber(ratings[row.playerId]?.rating ?? null)}</td>
+                <td className={`${numberCell} ${wideOnly}`}>{formatNumber(impacts[row.playerId]?.impact ?? null)}</td>
               </tr>
             );
           })}
