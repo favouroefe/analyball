@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { PlayersTable } from "@/components/PlayersTable";
+import { MIN_MINUTES } from "@/lib/analytics/rating";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getPlayerSeasons } from "@/lib/db/server";
+import { getPlayerScores } from "@/lib/db/server";
 import { formatDate } from "@/lib/format";
 import { COMPETITION_NAMES, formatSeason, type CompetitionKey } from "@/lib/providers/types";
 
 const COMPETITION: CompetitionKey = "premier-league";
 const SEASON = 2024;
-const MIN_MINUTES_FOR_RATES = 450; // five full matches
+const MIN_MINUTES_FOR_RATES = MIN_MINUTES; // five full matches
 
 export const metadata: Metadata = { title: "Players · Analyball" };
 
 export default async function PlayersPage() {
-  const result = await getPlayerSeasons(COMPETITION, SEASON);
+  const scores = await getPlayerScores(COMPETITION, SEASON);
+  const result = scores.ok ? { ok: true as const, rows: scores.scores.rows } : scores;
 
   return (
     <>
@@ -30,6 +32,8 @@ export default async function PlayersPage() {
               <PlayersTable
                 rows={[...result.rows].sort((a, b) => (b.stats.goals ?? -1) - (a.stats.goals ?? -1) || b.minutes - a.minutes)}
                 minMinutesForRates={MIN_MINUTES_FOR_RATES}
+                ratings={scores.ok ? scores.scores.ratings : {}}
+                impacts={scores.ok ? scores.scores.impacts : {}}
               />
             </div>
           </>
