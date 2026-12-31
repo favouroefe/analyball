@@ -1,13 +1,15 @@
 import Link from "next/link";
 
-const sections = [
-  { label: "Overview", available: true },
-  { label: "Players", available: false },
-  { label: "Teams", available: false },
-  { label: "Rankings", available: false },
+export type SectionKey = "overview" | "players" | "teams" | "rankings";
+
+const sections: { key: SectionKey; label: string; href: string | null }[] = [
+  { key: "overview", label: "Overview", href: "/" },
+  { key: "players", label: "Players", href: "/players" },
+  { key: "teams", label: "Teams", href: null },
+  { key: "rankings", label: "Rankings", href: null },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ current }: { current?: SectionKey }) {
   return (
     <header className="border-b border-line bg-pitch">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
@@ -18,19 +20,23 @@ export function SiteHeader() {
         <nav aria-label="Main">
           <ul className="flex flex-wrap items-center gap-1 text-sm font-medium">
             {sections.map((section) =>
-              section.available ? (
-                <li key={section.label}>
+              section.href !== null ? (
+                <li key={section.key}>
                   <Link
-                    href="/"
-                    aria-current="page"
-                    className="block rounded px-3 py-2 text-chalk underline decoration-floodlight decoration-2 underline-offset-8"
+                    href={section.href}
+                    aria-current={section.key === current ? "page" : undefined}
+                    className={`block rounded px-3 py-2 ${
+                      section.key === current
+                        ? "text-chalk underline decoration-floodlight decoration-2 underline-offset-8"
+                        : "text-muted no-underline hover:text-chalk"
+                    }`}
                   >
                     {section.label}
                   </Link>
                 </li>
               ) : (
                 // Pages that don't exist yet aren't links: no dead ends.
-                <li key={section.label} className="flex items-center gap-1.5 px-3 py-2 text-muted">
+                <li key={section.key} className="flex items-center gap-1.5 px-3 py-2 text-muted">
                   {section.label}
                   <span className="rounded-sm bg-stand px-1.5 py-0.5 text-[0.65rem] uppercase tracking-wider">
                     Soon

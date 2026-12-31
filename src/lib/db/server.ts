@@ -7,6 +7,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cacheLife } from "next/cache";
+import { loadPlayerProfile, loadPlayerSeasons, type PlayerProfile, type PlayerSeasonRow } from "@/lib/db/loadPlayers";
 import { loadStandings } from "@/lib/db/loadStandings";
 import type { CompetitionKey, Season, StandingsResult } from "@/lib/providers/types";
 
@@ -43,5 +44,40 @@ export async function getLeagueTable(competition: CompetitionKey, season: Season
     const reason = error instanceof Error ? error.message : "Unknown error";
     console.error(`[db] Reading the league table failed, showing sample data: ${reason}`);
     return { ok: false, reason };
+  }
+}
+
+export type PlayerSeasonsResult = { ok: true; rows: PlayerSeasonRow[] } | { ok: false; reason: string };
+export type PlayerProfileResult = { ok: true; profile: PlayerProfile | null } | { ok: false; reason: string };
+
+function failure(what: string, error: unknown): { ok: false; reason: string } {
+  const reason = error instanceof Error ? error.message : "Unknown error";
+  console.error(`[db] Reading ${what} failed: ${reason}`);
+  return { ok: false, reason };
+}
+
+/** Every player's season totals (from the player_season_totals view). Cached like the table. */
+export async function getPlayerSeasons(competition: CompetitionKey, season: Season): Promise<PlayerSeasonsResult> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!readDb) return { ok: false, reason: "Supabase is not configured in .env.local" };
+  try {
+    return { ok: true, rows: await loadPlayerSeasons(readDb, competition, season) };
+  } catch (error) {
+    return failure("player seasons", error);
+  }
+}
+
+/** One player's profile; `profile: null` means no such player (the page shows a 404). */
+export async function getPlayerProfile(playerId: string, competition: CompetitionKey, season: Season): Promise<PlayerProfileResult> {
+  "use cache";
+  cacheLife("hours");
+
+  if (!readDb) return { ok: false, reason: "Supabase is not configured in .env.local" };
+  try {
+    return { ok: true, profile: await loadPlayerProfile(readDb, playerId, competition, season) };
+  } catch (error) {
+    return failure(`player ${playerId}`, error);
   }
 }
