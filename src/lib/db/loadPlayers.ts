@@ -41,7 +41,7 @@ export async function selectAll(what: string, page: (from: number, to: number) =
   }
 }
 
-async function loadTeamNames(db: SupabaseClient): Promise<Map<string, string>> {
+export async function loadTeamNames(db: SupabaseClient): Promise<Map<string, string>> {
   const { data, error } = await db.from("teams").select("id, name");
   if (error) throw new Error(`Reading teams failed: ${error.message}`);
   const names = new Map<string, string>();
