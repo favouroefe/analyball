@@ -27,7 +27,7 @@ export default async function OverviewPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="overview" />
       {table.ok ? <LiveOverview standings={table.standings} /> : <SampleOverview />}
     </>
   );

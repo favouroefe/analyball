@@ -49,7 +49,9 @@
 2. ~~Sync log~~ done on branch `feature/sync-log` (2026-12-28): migration 2 (`sync_runs`, private: RLS on, no policies) has been run in the SQL Editor; `withRequestCounter` wraps the API client (counts failed calls too, remembers the quota header); `sync:standings` logs every run, including failures; `db:status` checks `sync_runs` is private and shows the last run. All checks pass, 56 tests.
 3. ~~Players + season stats sync~~ done on branch `feature/player-sync` (2026-12-29), but its data turned out unreliable (see State below), so it was superseded by per-match stats.
 4. ~~Matches + per-match player stats~~ built on `feature/player-sync` (2026-12-29/30): migrations 3–6 run; `sync:fixtures` saved all 380 matches; `sync:matches` has done 98/380 and reconciles with the real scores. 104 tests. **Uncommitted** until the user approves a commit.
-5. **Next:**
+5. ~~Phase 5 player profiles~~ built on `feature/player-profiles` (2026-12-31): migration 7 (`player_season_totals` view, `security_invoker`) has been run; `/players` (all player seasons) and `/players/[id]` (headline numbers, per-90 + accuracy rates, match log). Goals/assists null → 0 (provider quirk, verified by reconciliation). 117 tests, build OK.
+   **Plan agreed 2026-12-31 (user wants speed, MVP by Sun 2027-01-03):** Fri rating (explain maths briefly first), Sat team form + discovery/compare, Sun deploy to Vercel (user reads API-Football Terms first).
+6. **Older next steps:**
    - Commit `feature/player-sync` (with approval), push, open PR #7 (no "Generated with" line).
    - User exercise (pending): season-totals query (`count`, `sum`, `group by`, counting only `started = true`). Later turn it into a view in a new migration.
    - Keep running the daily match sync (box at the top). When it reaches 380/380, rerun the reconciliation check (team minutes ≈ 990+/match, players' goals ≤ score, gaps = own goals).
