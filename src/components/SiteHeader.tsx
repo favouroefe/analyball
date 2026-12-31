@@ -5,7 +5,7 @@ export type SectionKey = "overview" | "players" | "teams" | "rankings";
 const sections: { key: SectionKey; label: string; href: string | null }[] = [
   { key: "overview", label: "Overview", href: "/" },
   { key: "players", label: "Players", href: "/players" },
-  { key: "teams", label: "Teams", href: null },
+  { key: "teams", label: "Teams", href: "/teams" },
   { key: "rankings", label: "Rankings", href: "/rankings" },
 ];
 
