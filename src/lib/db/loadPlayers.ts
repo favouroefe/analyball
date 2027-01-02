@@ -4,10 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CompetitionKey, Season } from "../providers/types.ts";
 import { isRecord } from "../providers/apiFootball/guards.ts";
 import {
+  fromListedPositionsSelect,
   fromMatchLogSelect,
   fromPlayersSelect,
   fromTotalsSelect,
   TOTALS_SELECT,
+  withListedPositions,
   type PlayerInfo,
   type PlayerMatchLine,
   type PlayerSeasonTotals,
@@ -60,15 +62,19 @@ function withNames(totals: PlayerSeasonTotals[], players: ReadonlyMap<string, Pl
 
 /** Every player's season totals in this competition and season. */
 export async function loadPlayerSeasons(db: SupabaseClient, competition: CompetitionKey, season: Season): Promise<PlayerSeasonRow[]> {
-  const [totalsData, playersData, teams] = await Promise.all([
+  const [totalsData, playersData, teams, listedData] = await Promise.all([
     selectAll("season totals", (from, to) =>
       db.from("player_season_totals").select(TOTALS_SELECT).eq("competition", competition).eq("season", season).order("player_id").order("team_id").range(from, to),
     ),
     selectAll("players", (from, to) => db.from("players").select("id, name, nationality, birth_date").order("id").range(from, to)),
     loadTeamNames(db),
+    selectAll("listed positions", (from, to) =>
+      db.from("player_season_stats").select("player_id, position").eq("competition", competition).eq("season", season).order("player_id").order("team_id").range(from, to),
+    ),
   ]);
   const players = new Map(fromPlayersSelect(playersData).map((p) => [p.id, p]));
-  return withNames(fromTotalsSelect(totalsData), players, teams);
+  const totals = withListedPositions(fromTotalsSelect(totalsData), fromListedPositionsSelect(listedData));
+  return withNames(totals, players, teams);
 }
 
 /** One player's profile, or null if there's no such player. */
@@ -78,7 +84,7 @@ export async function loadPlayerProfile(
   competition: CompetitionKey,
   season: Season,
 ): Promise<PlayerProfile | null> {
-  const [playerResult, totalsResult, logResult, teamNames] = await Promise.all([
+  const [playerResult, totalsResult, logResult, teamNames, listedResult] = await Promise.all([
     db.from("players").select("id, name, nationality, birth_date").eq("id", playerId).maybeSingle(),
     db.from("player_season_totals").select(TOTALS_SELECT).eq("player_id", playerId).eq("competition", competition).eq("season", season),
     db
@@ -88,11 +94,13 @@ export async function loadPlayerProfile(
       .eq("matches.competition", competition)
       .eq("matches.season", season),
     loadTeamNames(db),
+    db.from("player_season_stats").select("player_id, position").eq("player_id", playerId).eq("competition", competition).eq("season", season),
   ]);
-  for (const r of [playerResult, totalsResult, logResult]) if (r.error) throw new Error(`Reading the player failed: ${r.error.message}`);
+  for (const r of [playerResult, totalsResult, logResult, listedResult]) if (r.error) throw new Error(`Reading the player failed: ${r.error.message}`);
   if (playerResult.data === null) return null;
 
   const [player] = fromPlayersSelect([playerResult.data]);
-  const seasons = withNames(fromTotalsSelect(totalsResult.data), new Map([[player.id, player]]), teamNames).sort((a, b) => b.minutes - a.minutes);
+  const totals = withListedPositions(fromTotalsSelect(totalsResult.data), fromListedPositionsSelect(listedResult.data));
+  const seasons = withNames(totals, new Map([[player.id, player]]), teamNames).sort((a, b) => b.minutes - a.minutes);
   return { player, seasons, matches: fromMatchLogSelect(logResult.data), teamNames };
 }

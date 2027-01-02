@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PlayerMatchLog } from "@/components/PlayerMatchLog";
@@ -66,6 +67,9 @@ async function PlayerProfileView({ id }: { id: string }) {
           <p className="mt-1 text-sm text-muted">
             {COMPETITION_NAMES[COMPETITION]} {formatSeason(SEASON)} · matches up to {formatDate(matches[0]?.kickoff ?? seasons[0].lastMatchAt)} · data: API-Football
           </p>
+          <Link href={`/compare?a=${player.id}`} className="mt-3 inline-block font-display text-sm font-semibold uppercase tracking-wider text-floodlight hover:underline">
+            Compare with another player →
+          </Link>
 
           <dl className="mt-8 flex flex-wrap gap-x-8 border-y border-line">
             <StatBlock label="Appearances" value={String(total.matches)} detail={`${total.starts} starts`} />
