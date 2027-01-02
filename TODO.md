@@ -4,7 +4,7 @@
 **Last updated:** 2026-12-30, Phase 4 match backfill in progress (machine 1; clone at `C:\Users\Fourt\Documents\analyball`).
 
 > **⏰ DAILY until the backfill is done: run `npm run sync:matches` once a day** (any time after midnight UTC, when the 100-request quota resets). Each run does ~90 matches in ~11 minutes, then stops on its own. It resumes where the last run stopped, so a missed day only delays it.
-> Progress: **98 / 380 matches** after 2026-12-30 (run #8). About 4 more daily runs.
+> Progress: **289 / 380 matches** after 2027-01-02 (run #10). One more daily run should finish it.
 > **At every session start, remind the user to do this** and ask for the output, until a run ends with "✓ All matches done." Then delete this box.
 
 ### State
