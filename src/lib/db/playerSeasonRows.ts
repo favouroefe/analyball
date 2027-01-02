@@ -177,3 +177,32 @@ export function combineTotals(rows: PlayerSeasonTotals[]): Pick<PlayerSeasonTota
     stats,
   };
 }
+
+/**
+ * The provider's listed position per player (from player_season_stats), id → position.
+ * Rows without a valid position are skipped.
+ */
+export function fromListedPositionsSelect(data: unknown): Map<string, PlayerPosition> {
+  if (!Array.isArray(data)) throw new Error("Listed positions: expected a list of rows");
+  const positions = new Map<string, PlayerPosition>();
+  for (const row of data) {
+    if (!isRecord(row) || typeof row.player_id !== "number") throw new Error("Listed positions: a row has no player_id");
+    if (typeof row.position === "string" && POSITIONS.includes(row.position) && !positions.has(String(row.player_id))) {
+      positions.set(String(row.player_id), row.position as PlayerPosition);
+    }
+  }
+  return positions;
+}
+
+/**
+ * Prefer the provider's listed position over the most common per-match one. Per-match data
+ * files some wide forwards as midfielders (depends on the formation), e.g. Salah; the listed
+ * position matched in 448 of 484 cases checked and was the better call in the others (2026-12-31).
+ * Players with no listed position keep the per-match one.
+ */
+export function withListedPositions<T extends { playerId: string; position: PlayerPosition | null }>(
+  rows: readonly T[],
+  listed: ReadonlyMap<string, PlayerPosition>,
+): T[] {
+  return rows.map((row) => ({ ...row, position: listed.get(row.playerId) ?? row.position }));
+}

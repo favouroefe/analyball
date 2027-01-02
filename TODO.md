@@ -52,6 +52,7 @@
 5. ~~Phase 5 player profiles~~ built on `feature/player-profiles` (2026-12-31): migration 7 (`player_season_totals` view, `security_invoker`) has been run; `/players` (all player seasons) and `/players/[id]` (headline numbers, per-90 + accuracy rates, match log). Goals/assists null → 0 (provider quirk, verified by reconciliation). 117 tests, build OK.
 6. ~~Phase 6 rating~~ built on `feature/rating` (2026-12-31): `analytics/rating.ts` (position percentile rating, shrunk towards 50 by minutes), `analytics/impact.ts` (team points/GD with vs without the player, percentile, shrunk), `db/loadScores.ts`, `/rankings` page, scores on profiles and `/players`. Attacker passing weight lowered to 0.05 (strikers were punished for low pass volume). Scores are bunched (~66 max) until the backfill finishes; impact is noisy mid-season. 125 tests, build OK.
 7. ~~Phase 7 team form~~ built on `feature/team-form` (2026-12-31): `analytics/teamForm.ts` (team results, summary, rolling points per match, form table), `db/loadMatches.ts`, `/teams` (ranked by points in the last 6) and `/teams/[id]` (season numbers, rolling 5-match points chart, home/away, top-rated players, results). Uses the full fixtures table, so it covers all 380 matches already. 134 tests, build OK.
+8. ~~Phase 8 discovery/comparison~~ built on `feature/discovery` (2026-12-31): `analytics/discovery.ts` (URL filters: name search ignoring accents, position, club, min minutes, sort) and `analytics/compare.ts` (two players side by side, better value marked, ties judged on displayed values). `/players` has a filter form (GET, so filtered views are shareable); new `/compare?a=&b=`; profiles link to it. Positions now come from the provider's listed position (player_season_stats), falling back to the most common per-match one: per-match data classed 26 wide forwards (e.g. Salah) as midfielders. So `player_season_stats` is now used: don't drop it. 144 tests, build OK.
    **Plan agreed 2026-12-31 (user wants speed, MVP by Sun 2027-01-03):** Fri rating (explain maths briefly first), Sat team form + discovery/compare, Sun deploy to Vercel (user reads API-Football Terms first).
 6. **Older next steps:**
    - Commit `feature/player-sync` (with approval), push, open PR #7 (no "Generated with" line).
@@ -100,6 +101,6 @@
 - [x] Phase 5: player profiles
 - [x] Phase 6: rating algorithm
 - [x] Phase 7: team form
-- [ ] Phase 8: discovery and comparison
+- [x] Phase 8: discovery and comparison
 - [ ] Phase 9: testing and deployment (Vercel)
 - [ ] Future: transfer valuation, ML (Python)

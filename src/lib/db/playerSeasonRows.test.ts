@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { combineTotals, fromMatchLogSelect, fromPlayersSelect, fromTotalsSelect } from "./playerSeasonRows.ts";
+import {
+  combineTotals,
+  fromListedPositionsSelect,
+  fromMatchLogSelect,
+  fromPlayersSelect,
+  fromTotalsSelect,
+  withListedPositions,
+} from "./playerSeasonRows.ts";
 
 // FICTIONAL rows shaped like the database responses.
 const totalsRow = {
@@ -94,5 +101,27 @@ describe("combineTotals", () => {
     expect(total.stats.goals).toBe(7);
     expect(total.stats.assists).toBe(0);
     expect(total.stats.saves).toBeNull();
+  });
+});
+
+describe("listed positions", () => {
+  // FICTIONAL ids.
+  it("parses valid positions and skips unknown ones", () => {
+    const listed = fromListedPositionsSelect([
+      { player_id: 1, position: "Attacker" },
+      { player_id: 2, position: null },
+      { player_id: 3, position: "Winger" },
+    ]);
+    expect([...listed]).toEqual([["1", "Attacker"]]);
+    expect(() => fromListedPositionsSelect([{ position: "Attacker" }])).toThrow();
+  });
+
+  it("prefers the listed position and keeps the per-match one otherwise", () => {
+    const rows = [
+      { playerId: "1", position: "Midfielder" as const },
+      { playerId: "2", position: "Defender" as const },
+    ];
+    const result = withListedPositions(rows, new Map([["1", "Attacker" as const]]));
+    expect(result.map((r) => r.position)).toEqual(["Attacker", "Defender"]);
   });
 });
