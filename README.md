@@ -22,6 +22,15 @@ TypeScript, React, Next.js, Tailwind CSS, PostgreSQL (Supabase), API-Football, V
 
 You need your own API-Football key; nobody else's credentials are required or shared.
 
+## Deployment (Vercel)
+The site is deployed on Vercel from `main`. It only **reads** the database, so Vercel needs just two environment variables (Project Settings > Environment Variables):
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY` (read-only, limited by Row Level Security)
+
+Do **not** add `FOOTBALL_API_KEY` or `SUPABASE_SECRET_KEY` to Vercel: syncing runs only from a developer computer (`npm run sync:*`).
+
+Data terms: API-Football's data is used for a free, non-commercial project, with no logos or photos, a data credit and a not-affiliated notice in the footer.
+
 ## Documentation
 - [CLAUDE.md](CLAUDE.md): conventions and rules for AI-assisted sessions
 - [ARCHITECTURE.md](ARCHITECTURE.md): design (proposal)
