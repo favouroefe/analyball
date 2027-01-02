@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Pager } from "@/components/Pager";
 import { PlayerFilters } from "@/components/PlayerFilters";
 import { PlayersTable } from "@/components/PlayersTable";
 import { SiteHeader } from "@/components/SiteHeader";
-import { filterPlayers, parseFilters, sortPlayers } from "@/lib/analytics/discovery";
+import { filterPlayers, filtersToQuery, pageSlice, parseFilters, SORT_OPTIONS, sortPlayers } from "@/lib/analytics/discovery";
 import { MIN_MINUTES } from "@/lib/analytics/rating";
 import { getPlayerScores } from "@/lib/db/server";
 import { formatDate } from "@/lib/format";
@@ -52,6 +53,9 @@ async function PlayersList({ params }: { params: Record<string, string | string[
   const { rows, ratings, impacts } = scores.scores;
   const filters = parseFilters(params);
   const shown = sortPlayers(filterPlayers(rows, filters), filters.sort, ratings, impacts);
+  const slice = pageSlice(shown.length, filters.page);
+  const visible = shown.slice(slice.start, slice.end);
+  const hrefFor = (page: number) => `/players${filtersToQuery({ ...filters, page })}`;
   const teams = [...new Map(rows.map((r) => [r.teamId, r.teamName])).entries()]
     .map(([id, name]) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -65,13 +69,31 @@ async function PlayersList({ params }: { params: Record<string, string | string[
       <div className="mt-8">
         <PlayerFilters filters={filters} teams={teams} />
       </div>
-      <p className="mt-6 text-sm text-muted" aria-live="polite">
-        Showing {shown.length} of {rows.length} player seasons
-      </p>
+      <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-l-2 border-floodlight pl-3" aria-live="polite">
+        <p className="font-display text-lg font-semibold uppercase tracking-wide">
+          {shown.length === rows.length ? `${rows.length} player seasons` : `${shown.length} of ${rows.length} player seasons`}
+        </p>
+        {shown.length > 0 && (
+          <p className="text-sm text-muted">
+            Showing {slice.start + 1}–{slice.end} · sorted by {SORT_OPTIONS[filters.sort].toLowerCase()}
+          </p>
+        )}
+      </div>
       {shown.length > 0 ? (
-        <div className="mt-2">
-          <PlayersTable rows={shown} minMinutesForRates={MIN_MINUTES_FOR_RATES} ratings={ratings} impacts={impacts} />
-        </div>
+        <>
+          <div className="mt-3">
+            <PlayersTable
+              rows={visible}
+              firstRank={slice.start + 1}
+              minMinutesForRates={MIN_MINUTES_FOR_RATES}
+              ratings={ratings}
+              impacts={impacts}
+            />
+          </div>
+          <div className="mt-8">
+            <Pager page={slice.page} pageCount={slice.pageCount} hrefFor={hrefFor} />
+          </div>
+        </>
       ) : (
         <p className="mt-4 text-muted">No players match these filters.</p>
       )}

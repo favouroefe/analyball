@@ -25,9 +25,15 @@ export interface Filters {
   teamId: string | null;
   minMinutes: number;
   sort: SortKey;
+  /** 1-based page number. Clamped to the last page once the row count is known. */
+  page: number;
 }
 
-export const DEFAULT_FILTERS: Filters = { query: "", position: null, teamId: null, minMinutes: 0, sort: "rating" };
+/** Rows per page. Sending all ~500 rows made the page about 2 MB. */
+export const PAGE_SIZE = 50;
+const MAX_PAGE = 1000;
+
+export const DEFAULT_FILTERS: Filters = { query: "", position: null, teamId: null, minMinutes: 0, sort: "rating", page: 1 };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -41,13 +47,28 @@ export function parseFilters(params: Params): Filters {
   const team = first(params.team);
   const minutes = Number(first(params.min));
   const sort = first(params.sort);
+  const page = Number(first(params.page));
   return {
     query: first(params.q).slice(0, 50),
     position,
     teamId: /^[1-9]\d{0,9}$/.test(team) ? team : null,
     minMinutes: (MINUTES_OPTIONS as readonly number[]).includes(minutes) ? minutes : 0,
     sort: sort in SORT_OPTIONS ? (sort as SortKey) : DEFAULT_FILTERS.sort,
+    page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
   };
+}
+
+/** Filters → URL query string, leaving out defaults so links stay short. */
+export function filtersToQuery(filters: Filters): string {
+  const params = new URLSearchParams();
+  if (filters.query) params.set("q", filters.query);
+  if (filters.position) params.set("position", filters.position);
+  if (filters.teamId) params.set("team", filters.teamId);
+  if (filters.minMinutes !== DEFAULT_FILTERS.minMinutes) params.set("min", String(filters.minMinutes));
+  if (filters.sort !== DEFAULT_FILTERS.sort) params.set("sort", filters.sort);
+  if (filters.page !== DEFAULT_FILTERS.page) params.set("page", String(filters.page));
+  const query = params.toString();
+  return query ? `?${query}` : "";
 }
 
 /** Lower-case and strip accents, so "odegaard" finds "Ødegaard" and "sanchez" finds "Sánchez". */
@@ -94,4 +115,39 @@ export function sortPlayers(
     if (va === null || vb === null) return va === vb ? b.minutes - a.minutes : va === null ? 1 : -1;
     return vb - va || b.minutes - a.minutes;
   });
+}
+
+export interface PageSlice {
+  page: number;
+  pageCount: number;
+  /** Index of the first row on this page (0-based, inclusive). */
+  start: number;
+  /** Index after the last row on this page (exclusive). */
+  end: number;
+}
+
+/** Which rows a page holds. A page past the end shows the last page instead of an empty table. */
+export function pageSlice(total: number, requested: number, size = PAGE_SIZE): PageSlice {
+  const pageCount = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(Math.max(1, requested), pageCount);
+  const start = (page - 1) * size;
+  return { page, pageCount, start, end: Math.min(start + size, total) };
+}
+
+/**
+ * Page numbers to show as links: always the first and last, plus the current page's neighbours.
+ * "gap" marks skipped runs, e.g. 1 … 4 5 6 … 11.
+ */
+export function pageNumbers(page: number, pageCount: number): (number | "gap")[] {
+  const keep = new Set([1, pageCount, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pageCount));
+  // Filling a gap of exactly one page is shorter than an ellipsis.
+  if (keep.has(3) && page <= 4) keep.add(2);
+  if (keep.has(pageCount - 2) && page >= pageCount - 3) keep.add(pageCount - 1);
+  const sorted = [...keep].sort((a, b) => a - b);
+  const out: (number | "gap")[] = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) out.push("gap");
+    out.push(n);
+  });
+  return out;
 }
